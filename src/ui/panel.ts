@@ -96,7 +96,8 @@ export function mountPanel(
   };
   toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
   store.subscribe((s, p) => {
-    if (s.selectedSeat !== p.selectedSeat || s.mode !== p.mode) {
+    // A booking turns the previewed seat or box sold, so refresh then too.
+    if (s.selectedSeat !== p.selectedSeat || s.mode !== p.mode || s.orders !== p.orders) {
       const ref = s.selectedSeat;
       const box = vip.boxOf(ref);
       summary.textContent = box

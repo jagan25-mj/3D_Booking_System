@@ -16,8 +16,10 @@ export function mountIntro(stage: HTMLElement, venue: string, onSkip: () => void
   el.innerHTML = `
     <p class="intro-kicker">Welcome to</p>
     <h2 class="intro-title">${escapeHtml(venue)}</h2>
-    <p class="intro-steps">Pick a block <span aria-hidden="true">·</span> Choose your seat <span aria-hidden="true">·</span> See your view <span aria-hidden="true">·</span> Go VIP</p>
-    <p class="intro-skip">Click or press any key to skip</p>`;
+    <p class="intro-steps">${['Pick a block', 'Choose your seat', 'See your view', 'Go VIP']
+      .map((t) => `<span>${t}</span>`)
+      .join(' <span aria-hidden="true">·</span> ')}</p>
+    <p class="intro-skip">${matchMedia('(pointer: coarse)').matches ? 'Tap to skip' : 'Click or press any key to skip'}</p>`;
   stage.append(el);
 
   let done = false;

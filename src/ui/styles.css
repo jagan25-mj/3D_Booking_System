@@ -847,6 +847,9 @@ input[type='range'] {
 .intro p,
 .intro h2 {
   margin: 0;
+  /* Flex items in a centred column size to their content: let long lines wrap on a phone. */
+  max-width: 100%;
+  padding: 0 16px;
 }
 
 .intro-kicker {
@@ -867,6 +870,11 @@ input[type='range'] {
 .intro-steps {
   color: var(--text);
   font-size: 1rem;
+}
+
+/* Break the line between steps, never inside one. */
+.intro-steps > span {
+  white-space: nowrap;
 }
 
 .intro-skip {

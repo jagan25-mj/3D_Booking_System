@@ -1,7 +1,7 @@
 import type { SeatRef, Stadium } from './loadData';
 import type { Tickets } from './tickets';
 
-/** Rows of seats in each box, from the front of the tier. */
+/** Rows of seats in each box. */
 const BOX_ROWS = 2;
 /** Roughly this many seats across a box. */
 const BOX_WIDTH_SEATS = 7;
@@ -16,8 +16,8 @@ export interface BoxRow {
 }
 
 /**
- * A hospitality box: a glazed balcony at the front of the main stand's middle tier, on halfway,
- * with its own rows of padded seats. It is sold whole, at a price per guest.
+ * A hospitality box: a glazed balcony on halfway in the main stand, at the front of its second tier
+ * (or the back of its only tier), with its own rows of padded seats. It is sold whole, at a price per guest.
  */
 export interface VipBox {
   /** 0-based, in order along the stand from left to right as seen from the pitch. */
@@ -54,13 +54,16 @@ function mainSide(stadium: Stadium): 'N' | 'S' {
 
 /**
  * Works the boxes out from the seat data alone, so every venue gets some without a config change:
- * the front rows of the front sideline sections nearest halfway, in the main stand's second tier (or its
- * only tier), split across into boxes of about seven seats. Their seats are sold with the box, not
- * one by one, so this also marks them sold or free in `tickets`.
+ * the front rows of the sideline sections nearest halfway in the main stand's second tier (the back
+ * rows if the stand has only one tier), split across into boxes of about seven seats. Their seats
+ * are sold with the box, not one by one, so this also marks them sold or free in `tickets`.
  */
 export function findVipBoxes(stadium: Stadium, tickets: Tickets): VipBox[] {
   const side = mainSide(stadium);
-  const tier = stadium.tierIds[Math.min(1, stadium.tierIds.length - 1)];
+  // The main stand's own tiers, front to back: a stand may have fewer tiers than the stadium.
+  const tiers = stadium.tierIds.filter((t) => stadium.sections.some((s) => s.side === side && s.zone === 'sideline' && s.tier === t));
+  if (!tiers.length) return [];
+  const tier = tiers[Math.min(1, tiers.length - 1)];
   const candidates = stadium.sections
     .map((s, i) => ({ s, i }))
     // Only blocks at the very front of the tier: in a tier split into bands, one further back
@@ -79,7 +82,10 @@ export function findVipBoxes(stadium: Stadium, tickets: Tickets): VipBox[] {
 
   const boxes: VipBox[] = [];
   for (const { s, i: section } of candidates) {
-    const rows = s.rows.map((_, k) => k).slice(0, BOX_ROWS);
+    // Over a lower tier, the front rows have a clear view. A stand of one tier starts at pitch
+    // level, behind the dugouts and the players' tunnel, so its boxes go at the back instead.
+    const all = s.rows.map((_, k) => k);
+    const rows = tiers.length > 1 ? all.slice(0, BOX_ROWS) : all.slice(-BOX_ROWS);
     const front = s.rows[rows[0]].seats.length;
     const across = Math.max(1, Math.round(front / BOX_WIDTH_SEATS));
     for (let b = 0; b < across; b++) {
