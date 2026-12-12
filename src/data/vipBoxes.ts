@@ -111,13 +111,21 @@ export function findVipBoxes(stadium: Stadium, tickets: Tickets): VipBox[] {
     }
   }
 
-  for (const box of boxes) {
-    const instances = box.rows.flatMap((r) =>
-      Array.from({ length: r.to - r.from }, (_, k) => stadium.instanceIndex({ section: box.section, row: r.row, seat: r.from + k })),
-    );
-    tickets.setSold(box.section, instances, box.sold);
-  }
+  for (const box of boxes) tickets.setSold(box.section, boxInstances(stadium, box), box.sold);
   return boxes;
+}
+
+/** Seat instance indexes of every seat in a box. */
+function boxInstances(stadium: Stadium, box: VipBox): number[] {
+  return box.rows.flatMap((r) =>
+    Array.from({ length: r.to - r.from }, (_, k) => stadium.instanceIndex({ section: box.section, row: r.row, seat: r.from + k })),
+  );
+}
+
+/** Mark a box, and every seat in it, sold (after a booking). */
+export function sellBox(stadium: Stadium, tickets: Tickets, box: VipBox): void {
+  box.sold = true;
+  tickets.setSold(box.section, boxInstances(stadium, box), true);
 }
 
 /** Looks up which box, if any, a seat belongs to. */

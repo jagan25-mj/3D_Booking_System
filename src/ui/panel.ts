@@ -7,6 +7,7 @@ import { mountLegend } from './legend';
 import { escapeHtml, rowName, sectionArea, seatNumbers, standLabel, tierLabel } from './labels';
 import { describeView, viewNotes } from '../data/viewNotes';
 import { VIP_PERKS, type VipBox, type VipBoxes } from '../data/vipBoxes';
+import { formatHold, SEAT_FEE } from '../data/orders';
 
 const option = (value: string, label: string, disabled = false) => {
   const o = document.createElement('option');
@@ -56,6 +57,11 @@ export function mountPanel(
     <section class="card card-chosen" id="chosen" aria-labelledby="chosen-h" hidden>
       <h2 id="chosen-h">Your seat</h2>
       <div id="chosen-body"></div>
+    </section>
+
+    <section class="card card-orders" id="orders" aria-labelledby="orders-h" hidden>
+      <h2 id="orders-h">Your tickets</h2>
+      <ul class="orders" id="orders-list"></ul>
     </section>
 
     <section class="card" id="legend" aria-labelledby="price-h"></section>
@@ -113,6 +119,8 @@ export function mountPanel(
   const chosen = root.querySelector<HTMLElement>('#chosen')!;
   const chosenBody = root.querySelector<HTMLElement>('#chosen-body')!;
   const chosenHeading = root.querySelector<HTMLElement>('#chosen-h')!;
+  const ordersCard = root.querySelector<HTMLElement>('#orders')!;
+  const ordersList = root.querySelector<HTMLElement>('#orders-list')!;
 
   const filters = () => store.get().filters;
 
@@ -222,6 +230,14 @@ export function mountPanel(
       case 'view-box':
         if (s.chosenBox != null) actions.viewSeat(vip.boxes[s.chosenBox].view);
         break;
+      case 'checkout':
+        store.set({ checkoutOpen: true });
+        break;
+      case 'view-order': {
+        const o = s.orders[Number(btn.dataset.i)];
+        if (o) actions.viewSeat(o.item.kind === 'box' ? o.item.box.view : o.item.seat);
+        break;
+      }
     }
   });
 
@@ -303,6 +319,28 @@ export function mountPanel(
     card.innerHTML = `${seatFacts(ref)}<div class="card-actions">${view}${choose}</div>${sold || s.chosenSeat ? '' : `<div class="card-actions">${upgradeButton()}</div>`}`;
   };
 
+  const holdNote = () => {
+    const until = store.get().holdUntil;
+    return until == null ? '' : `Held for you for <b class="hold-left">${formatHold(until - performance.now())}</b>.`;
+  };
+  window.setInterval(() => {
+    const el = chosenBody.querySelector('.hold-left');
+    const until = store.get().holdUntil;
+    if (el && until != null) el.textContent = formatHold(until - performance.now());
+  }, 1000);
+
+  const renderOrders = (s: AppState) => {
+    ordersCard.hidden = s.orders.length === 0;
+    ordersList.innerHTML = s.orders
+      .map(
+        (o, i) => `<li>
+          <span><b>${escapeHtml(o.quote.title)}</b><span class="muted">${escapeHtml(o.quote.place)}</span><code>${o.ref}</code></span>
+          <button type="button" class="btn" data-action="view-order" data-i="${i}" aria-label="View from ${escapeHtml(o.quote.title)}, ${o.ref}">View</button>
+        </li>`,
+      )
+      .join('');
+  };
+
   const renderChosen = (s: AppState) => {
     const ref = s.chosenSeat;
     const box = s.chosenBox == null ? null : vip.boxes[s.chosenBox];
@@ -313,10 +351,13 @@ export function mountPanel(
       chosenBody.innerHTML = `
         <p class="chosen-line"><b>${escapeHtml(box.name)}</b> · up to ${box.guests} guests
           <span class="price">${tickets.format(box.pricePerGuest)} pp</span></p>
-        <p class="muted">Whole box ${tickets.format(box.pricePerGuest * box.guests)}, hospitality included. Held in this session. No payment is taken in this preview.</p>
+        <p class="muted">Whole box, hospitality included. ${holdNote()}</p>
         <div class="card-actions">
           <button type="button" class="btn" data-action="view-box">View</button>
           <button type="button" class="btn" data-action="clear-chosen">Remove</button>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="btn btn-primary btn-checkout" data-action="checkout">Checkout · ${tickets.format(box.pricePerGuest * box.guests)}</button>
         </div>`;
       return;
     }
@@ -325,10 +366,13 @@ export function mountPanel(
     chosenBody.innerHTML = `
       <p class="chosen-line">Section <b>${escapeHtml(n.section)}</b> · Row <b>${escapeHtml(n.row)}</b> · Seat <b>${n.seat}</b>
         <span class="price">${tickets.format(tickets.price(ref))}</span></p>
-      <p class="muted"><code>${escapeHtml(stadium.id(ref))}</code> is held in this session. No payment is taken in this preview.</p>
+      <p class="muted"><code>${escapeHtml(stadium.id(ref))}</code>. ${holdNote()}</p>
       <div class="card-actions">
         <button type="button" class="btn" data-action="view-chosen">View</button>
         <button type="button" class="btn" data-action="clear-chosen">Remove</button>
+      </div>
+      <div class="card-actions">
+        <button type="button" class="btn btn-primary btn-checkout" data-action="checkout">Checkout · ${tickets.format(tickets.price(ref) + SEAT_FEE)}</button>
       </div>
       <div class="card-actions">${upgradeButton()}</div>`;
   };
@@ -351,7 +395,8 @@ export function mountPanel(
     }
     const chosenChanged = s.chosenSeat !== prev?.chosenSeat || s.chosenBox !== prev?.chosenBox;
     if (s.selectedSeat !== prev?.selectedSeat || s.mode !== prev?.mode || chosenChanged) renderCard(s);
-    if (chosenChanged) renderChosen(s);
+    if (chosenChanged || s.holdUntil !== prev?.holdUntil) renderChosen(s);
+    if (s.orders !== prev?.orders) renderOrders(s);
   };
   store.subscribe((s, p) => {
     if (
@@ -360,6 +405,8 @@ export function mountPanel(
       s.mode !== p.mode ||
       s.chosenSeat !== p.chosenSeat ||
       s.chosenBox !== p.chosenBox ||
+      s.holdUntil !== p.holdUntil ||
+      s.orders !== p.orders ||
       s.filters !== p.filters
     ) {
       sync(s, p);

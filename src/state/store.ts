@@ -1,5 +1,6 @@
 import type { SeatAim } from '../camera/cameraController';
 import type { SeatRef } from '../data/loadData';
+import type { Order } from '../data/orders';
 import type { TicketFilters } from '../data/tickets';
 
 export type Mode = 'orbit' | 'section' | 'seat';
@@ -18,6 +19,11 @@ export interface AppState {
   chosenSeat: SeatRef | null;
   /** VIP box (index into the boxes) the user booked instead of a seat. */
   chosenBox: number | null;
+  /** When the hold on the chosen seat or box runs out (performance.now() time), if one is held. */
+  holdUntil: number | null;
+  checkoutOpen: boolean;
+  /** Bookings paid for in this session, oldest first. */
+  orders: Order[];
   filters: TicketFilters;
   showLabels: boolean;
   /** Short transient message for the overlay (e.g. "No free seat that way"). */
@@ -67,6 +73,9 @@ export const initialState: AppState = {
   selectedSeat: null,
   chosenSeat: null,
   chosenBox: null,
+  holdUntil: null,
+  checkoutOpen: false,
+  orders: [],
   filters: { categories: { A: true, B: true, C: true, D: true }, minPrice: 0, maxPrice: Infinity },
   showLabels: true,
   notice: null,

@@ -29,7 +29,8 @@ import { FpsMeter, mountHudControls } from './ui/hud';
 import { mountOverlay } from './ui/overlay';
 import { mountPanel } from './ui/panel';
 import { mountIntro } from './ui/intro';
-import { findVipBoxes, VipBoxes } from './data/vipBoxes';
+import { mountCheckout } from './ui/checkout';
+import { findVipBoxes, sellBox, VipBoxes } from './data/vipBoxes';
 import { buildVipBoxes } from './scene/vipBoxes';
 import { Tooltip } from './ui/tooltip';
 
@@ -189,6 +190,19 @@ async function boot(): Promise<void> {
 
   mountPanel(el('panel'), stadium, tickets, store, actions, vip);
   mountOverlay(el('stage-overlay'), stadium, store, actions);
+  mountCheckout({
+    stadium,
+    tickets,
+    vip,
+    store,
+    actions,
+    onPurchased(order) {
+      if (order.item.kind === 'box') sellBox(stadium, tickets, order.item.box);
+      else tickets.setSold(order.item.seat.section, [stadium.instanceIndex(order.item.seat)], true);
+      seats.invalidate();
+      store.set({ orders: [...store.get().orders, order], chosenSeat: null, chosenBox: null });
+    },
+  });
   attachKeyboard(store, actions);
 
   const fps = new FpsMeter();

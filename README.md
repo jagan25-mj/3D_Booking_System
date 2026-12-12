@@ -8,6 +8,7 @@ An interactive 3D soccer stadium where fans can preview the view from any seat b
 - Mock ticketing: four price zones with per-seat prices, sold seats, category and price filters, "Select seat"
 - Opening fly-in: the camera spirals down from high over the city to the overview, under the venue's name. Any click or key skips it; it is left out when a seat link is opened, when the system asks for reduced motion, in automated browsers, and with `?intro=0`
 - VIP boxes: glazed hospitality boxes over the front two rows of the main stand's middle tier on halfway, worked out from the seat data, so every venue has them. Their seats are gold and are sold only as a whole box. "Upgrade to a VIP box" flies you into the nearest free box; step between boxes, see the price per guest and the perks, and book the box in place of your seat
+- Checkout (a demo): a chosen seat or box is held for 10 minutes. Checkout runs review, ticket holder's name and email, and payment (a demo card or wallet: no card details are asked for and nothing is charged), then shows a mobile-style ticket with a booking reference and a QR-style code that does not scan. Paid seats and boxes turn sold, and "Your tickets" lists the session's bookings
 - Day / evening lighting, crowd on sold seats in team colours (with an away end), Low / High quality, desktop and mobile layouts
 - Stadium details: aisle stairs leading up to tunnel mouths, handrails down steep aisles, tunnel mouths (vomitories) coming up through the lower tier, a players' tunnel with its canopy, scoreboards, team dugouts
 
