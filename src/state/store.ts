@@ -1,5 +1,6 @@
 import type { SeatAim } from '../camera/cameraController';
 import type { SeatRef } from '../data/loadData';
+import type { FoodOrder } from '../data/food';
 import type { Order } from '../data/orders';
 import type { TicketFilters } from '../data/tickets';
 
@@ -24,6 +25,12 @@ export interface AppState {
   checkoutOpen: boolean;
   /** Bookings paid for in this session, oldest first. */
   orders: Order[];
+  /** Food ordered to the seats of those bookings, oldest first. */
+  food: FoodOrder[];
+  /** The booking (index into orders) the food menu is open for, or null when it is closed. */
+  foodFor: number | null;
+  /** Gates, exits, washrooms and car parks marked in the 3D view. */
+  showFacilities: boolean;
   filters: TicketFilters;
   showLabels: boolean;
   /** Short transient message for the overlay (e.g. "No free seat that way"). */
@@ -76,6 +83,9 @@ export const initialState: AppState = {
   holdUntil: null,
   checkoutOpen: false,
   orders: [],
+  food: [],
+  foodFor: null,
+  showFacilities: true,
   filters: { categories: { A: true, B: true, C: true, D: true }, minPrice: 0, maxPrice: Infinity },
   showLabels: true,
   notice: null,

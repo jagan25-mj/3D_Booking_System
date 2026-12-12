@@ -58,7 +58,13 @@ export function mountHudControls(root: HTMLElement, store: AppStore): void {
     ['low', 'Low'],
     ['high', 'High'],
   ]);
-  root.append(tod, quality);
+  const facilities = document.createElement('button');
+  facilities.type = 'button';
+  facilities.className = 'btn btn-toggle';
+  facilities.title = 'Show gates, exits, washrooms and car parks';
+  facilities.innerHTML = '<span aria-hidden="true">⇥</span> Facilities';
+  facilities.addEventListener('click', () => store.set({ showFacilities: !store.get().showFacilities }));
+  root.append(tod, quality, facilities);
 
   tod.addEventListener('change', (e) => store.set({ timeOfDay: (e.target as HTMLInputElement).value as TimeOfDay }));
   quality.addEventListener('change', (e) => store.set({ quality: (e.target as HTMLInputElement).value as Quality }));
@@ -66,9 +72,10 @@ export function mountHudControls(root: HTMLElement, store: AppStore): void {
   const render = (s: AppState) => {
     tod.querySelectorAll<HTMLInputElement>('input').forEach((i) => (i.checked = i.value === s.timeOfDay));
     quality.querySelectorAll<HTMLInputElement>('input').forEach((i) => (i.checked = i.value === s.quality));
+    facilities.setAttribute('aria-pressed', String(s.showFacilities));
   };
   store.subscribe((s, p) => {
-    if (s.timeOfDay !== p.timeOfDay || s.quality !== p.quality) render(s);
+    if (s.timeOfDay !== p.timeOfDay || s.quality !== p.quality || s.showFacilities !== p.showFacilities) render(s);
   });
   render(store.get());
 }

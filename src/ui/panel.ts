@@ -5,6 +5,7 @@ import type { Actions } from '../state/actions';
 import { sameSeat, type AppState, type AppStore } from '../state/store';
 import { mountLegend } from './legend';
 import { escapeHtml, rowName, sectionArea, seatNumbers, standLabel, tierLabel } from './labels';
+import { describeFacilities, type Facility } from '../data/facilities';
 import { wordsFor } from '../data/sport';
 import { describeView, viewNotes } from '../data/viewNotes';
 import { vipPerks, type VipBox, type VipBoxes } from '../data/vipBoxes';
@@ -26,7 +27,12 @@ export function mountPanel(
   store: AppStore,
   actions: Actions,
   vip: VipBoxes,
+  facilities: readonly Facility[] = [],
 ): void {
+  const around = (ref: SeatRef) =>
+    describeFacilities(facilities, stadium.eye(ref))
+      .map(([label, text]) => `<div class="stat-row stat-facility"><dt>${label}</dt><dd>${escapeHtml(text)}</dd></div>`)
+      .join('');
   root.innerHTML = `
     <button type="button" class="sheet-toggle" id="sheet-toggle" aria-expanded="true" aria-controls="panel-body">
       <span id="sheet-summary">Seats &amp; prices</span><span class="sheet-chevron" aria-hidden="true">▾</span>
@@ -235,6 +241,9 @@ export function mountPanel(
       case 'checkout':
         store.set({ checkoutOpen: true });
         break;
+      case 'order-food':
+        store.set({ foodFor: Number(btn.dataset.i) });
+        break;
       case 'view-order': {
         const o = s.orders[Number(btn.dataset.i)];
         if (o) actions.viewSeat(o.item.kind === 'box' ? o.item.box.view : o.item.seat);
@@ -261,6 +270,7 @@ export function mountPanel(
         <div class="stat-row"><dt>Price</dt><dd class="price">${tickets.format(tickets.price(ref))}</dd></div>
         <div class="stat-row"><dt>Status</dt><dd class="${sold ? 'status-sold' : 'status-free'}">${sold ? '✕ Sold' : '✓ Available'}</dd></div>
         <div class="stat-row"><dt>Seat ID</dt><dd><code>${escapeHtml(stadium.id(ref))}</code></dd></div>
+        ${around(ref)}
       </dl>`;
   };
 
@@ -275,6 +285,7 @@ export function mountPanel(
         <div class="stat-row"><dt>Per guest</dt><dd class="price">${tickets.format(box.pricePerGuest)}</dd></div>
         <div class="stat-row"><dt>Whole box</dt><dd>${tickets.format(box.pricePerGuest * box.guests)}</dd></div>
         <div class="stat-row"><dt>Status</dt><dd class="${box.sold ? 'status-sold' : 'status-free'}">${box.sold ? '✕ Taken' : '✓ Available'}</dd></div>
+        ${around(box.view)}
       </dl>
       <ul class="vip-perks">${vipPerks(stadium.data).map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`;
   };
@@ -337,7 +348,16 @@ export function mountPanel(
       .map(
         (o, i) => `<li>
           <span><b>${escapeHtml(o.quote.title)}</b><span class="muted">${escapeHtml(o.quote.place)}</span><code>${o.ref}</code></span>
-          <button type="button" class="btn" data-action="view-order" data-i="${i}" aria-label="View from ${escapeHtml(o.quote.title)}, ${o.ref}">View</button>
+          <span class="order-actions">
+            <button type="button" class="btn" data-action="view-order" data-i="${i}" aria-label="View from ${escapeHtml(o.quote.title)}, ${o.ref}">View</button>
+            <button type="button" class="btn" data-action="order-food" data-i="${i}" aria-label="Order food to ${escapeHtml(o.quote.title)}">🍔 Food</button>
+          </span>
+          ${s.food
+            .filter((f) => f.booking === i)
+            .map(
+              (f) => `<p class="food-line"><span aria-hidden="true">🍽</span> ${f.lines.map((l) => `${l.qty} × ${escapeHtml(l.item.name)}`).join(', ')} · ${escapeHtml(f.when)} · <code>${f.ref}</code></p>`,
+            )
+            .join('')}
         </li>`,
       )
       .join('');
@@ -398,7 +418,7 @@ export function mountPanel(
     const chosenChanged = s.chosenSeat !== prev?.chosenSeat || s.chosenBox !== prev?.chosenBox;
     if (s.selectedSeat !== prev?.selectedSeat || s.mode !== prev?.mode || chosenChanged) renderCard(s);
     if (chosenChanged || s.holdUntil !== prev?.holdUntil) renderChosen(s);
-    if (s.orders !== prev?.orders) renderOrders(s);
+    if (s.orders !== prev?.orders || s.food !== prev?.food) renderOrders(s);
   };
   store.subscribe((s, p) => {
     if (
@@ -409,6 +429,7 @@ export function mountPanel(
       s.chosenBox !== p.chosenBox ||
       s.holdUntil !== p.holdUntil ||
       s.orders !== p.orders ||
+      s.food !== p.food ||
       s.filters !== p.filters
     ) {
       sync(s, p);

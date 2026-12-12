@@ -196,6 +196,7 @@ export function mountCheckout(deps: CheckoutDeps): void {
       <p class="muted checkout-note">Paid ${tickets.format(o.quote.total)} with the ${o.method === 'card' ? 'demo card' : 'demo wallet'}. A real checkout would email this to ${escapeHtml(o.email)}.</p>
       <div class="checkout-actions">
         <button type="button" class="btn" data-co="view-order">View from ${box ? 'the box' : 'your seat'}</button>
+        <button type="button" class="btn" data-co="food">Order food</button>
         <button type="button" class="btn btn-primary" data-co="close">Done</button>
       </div>`;
   };
@@ -260,6 +261,12 @@ export function mountCheckout(deps: CheckoutDeps): void {
         return go('details');
       case 'pay':
         return pay();
+      case 'food': {
+        const i = order ? store.get().orders.indexOf(order) : -1;
+        close();
+        if (i >= 0) store.set({ foodFor: i });
+        return;
+      }
       case 'view-order': {
         const o = order;
         close();

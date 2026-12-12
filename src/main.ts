@@ -1,4 +1,7 @@
 import './ui/styles.css';
+import { findFacilities, nearbyFacilities } from './data/facilities';
+import { FacilityLayer } from './scene/facilities';
+import { mountFoodOrder } from './ui/foodOrder';
 import { wordsFor } from './data/sport';
 import { useSportLabels } from './ui/labels';
 import { mountVenuePicker } from './ui/venuePicker';
@@ -139,6 +142,9 @@ async function boot(): Promise<void> {
   if (surroundings) ctx.scene.add(surroundings);
   const vipBoxes = buildVipBoxes(stadium, vip.boxes);
   ctx.scene.add(vipBoxes);
+  const facilityList = findFacilities(stadium.data);
+  const facilities = new FacilityLayer(facilityList);
+  ctx.scene.add(facilities.group);
   // Everything built that the free camera must stay out of (seats and crowd sit within the margin).
   const built: Array<THREE.Object3D | null | undefined> = [steps, aisles, handrails, shell, details, openings, roof?.group, vipBoxes, pitch.getObjectByName('venue-structures')];
   const inner = buildClearance(built.filter((o): o is THREE.Object3D => !!o));
@@ -193,7 +199,16 @@ async function boot(): Promise<void> {
   cameraController.setAim(store.get().aim);
   cameraController.onFovWheel = (fov) => actions.setFov(fov);
 
-  mountPanel(el('panel'), stadium, tickets, store, actions, vip);
+  mountPanel(el('panel'), stadium, tickets, store, actions, vip, facilityList);
+  mountFoodOrder(stadium, tickets, store);
+  // In a seat view only the gate, exit, washrooms and car park nearest the seat stay marked.
+  store.subscribe((s, p) => {
+    if (s.showFacilities !== p.showFacilities) facilities.setShown(s.showFacilities);
+    if (s.mode === p.mode && s.selectedSeat === p.selectedSeat) return;
+    if (s.mode !== 'seat' || !s.selectedSeat) return facilities.setFocus(null);
+    const n = nearbyFacilities(facilityList, stadium.eye(s.selectedSeat));
+    facilities.setFocus([n.gate, n.exit, n.washroom, n.parking].flatMap((x) => (x ? [x.facility] : [])));
+  });
   mountOverlay(el('stage-overlay'), stadium, store, actions);
   mountCheckout({
     stadium,
