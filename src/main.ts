@@ -28,7 +28,13 @@ import { createStore, initialState, sameSeat, type AppState, type AppStore } fro
 import { FpsMeter, mountHudControls } from './ui/hud';
 import { mountOverlay } from './ui/overlay';
 import { mountPanel } from './ui/panel';
+import { mountIntro } from './ui/intro';
+import { findVipBoxes, VipBoxes } from './data/vipBoxes';
+import { buildVipBoxes } from './scene/vipBoxes';
 import { Tooltip } from './ui/tooltip';
+
+const VIP_GOLD = new THREE.Color('#d4af37');
+const VIP_TAKEN = new THREE.Color('#5e5232');
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -68,6 +74,7 @@ function connectTickets(
   seats: SeatLayer,
   labels: SectionLabels,
   actions: Actions,
+  vip: VipBoxes,
 ): void {
   const colors = new TicketColors(stadium, tickets);
   const apply = (s: AppState) => {
@@ -75,8 +82,13 @@ function connectTickets(
     colors.matches.forEach((m, si) => labels.setDimmed(si, !m || tickets.availableIn(si, s.filters) === 0));
   };
   apply(store.get());
-  seats.setBaseColor(colors.colorFn);
-  actions.setSeatFilter((ref) => tickets.selectable(ref, store.get().filters));
+  // Box seats are gold whatever the filters, and are sold with their box, not one by one.
+  seats.setBaseColor((ref, out) => {
+    const box = vip.boxOf(ref);
+    if (box) out.copy(box.sold ? VIP_TAKEN : VIP_GOLD);
+    else colors.colorFn(ref, out);
+  });
+  actions.setSeatFilter((ref) => !vip.boxOf(ref) && tickets.selectable(ref, store.get().filters));
   store.subscribe((s, p) => {
     if (s.filters !== p.filters) apply(s);
   });
@@ -96,6 +108,8 @@ async function boot(): Promise<void> {
   await step('Loading seat map…');
   const stadium = await loadStadium();
   const tickets = await loadTickets(stadium);
+  // Before the crowd is placed: a box's seats are all sold or all free.
+  const vip = new VipBoxes(findVipBoxes(stadium, tickets));
 
   await step('Building the stands…');
   const ctx = createScene(el('viewport'));
@@ -117,8 +131,10 @@ async function boot(): Promise<void> {
   if (roof) ctx.scene.add(roof.group);
   const surroundings = stadium.data.shell ? buildSurroundings(stadium.data.shell) : null;
   if (surroundings) ctx.scene.add(surroundings);
+  const vipBoxes = buildVipBoxes(stadium, vip.boxes);
+  ctx.scene.add(vipBoxes);
   // Everything built that the free camera must stay out of (seats and crowd sit within the margin).
-  const built: Array<THREE.Object3D | null | undefined> = [steps, aisles, handrails, shell, details, openings, roof?.group];
+  const built: Array<THREE.Object3D | null | undefined> = [steps, aisles, handrails, shell, details, openings, roof?.group, vipBoxes];
   const inner = buildClearance(built.filter((o): o is THREE.Object3D => !!o));
   // The buildings round it cover far more ground, so they get a coarser grid of their own.
   const outer = surroundings ? buildClearance([surroundings], { cell: 2 }) : null;
@@ -155,7 +171,8 @@ async function boot(): Promise<void> {
   const pointer = new PointerInput(ctx.renderer.domElement, stadium, store, tickets, picker, cameraController, actions, tooltip);
 
   connectSeatPaint(store, seats);
-  connectTickets(store, stadium, tickets, seats, labels, actions);
+  connectTickets(store, stadium, tickets, seats, labels, actions, vip);
+  pointer.vipBoxOf = (ref) => vip.boxOf(ref);
 
   lighting.setTime(store.get().timeOfDay);
   const resolution = new AdaptiveResolution(ctx.renderer);
@@ -170,7 +187,7 @@ async function boot(): Promise<void> {
   cameraController.setAim(store.get().aim);
   cameraController.onFovWheel = (fov) => actions.setFov(fov);
 
-  mountPanel(el('panel'), stadium, tickets, store, actions);
+  mountPanel(el('panel'), stadium, tickets, store, actions, vip);
   mountOverlay(el('stage-overlay'), stadium, store, actions);
   attachKeyboard(store, actions);
 
@@ -186,7 +203,18 @@ async function boot(): Promise<void> {
     const ref = parsed ? stadium.refFromNumbers(parsed.section, parsed.row, parsed.seat) : null;
     if (ref && !sameSeat(ref, store.get().selectedSeat)) actions.viewSeat(ref);
   };
-  openFromHash(connectHash(store, stadium));
+  const linkedSeat = connectHash(store, stadium);
+  // Fly in from afar, unless a seat link opens a view straight away, motion is turned down, or a
+  // test is driving the browser (smoke tests start from the overview).
+  const params = new URLSearchParams(location.search);
+  const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.webdriver || params.get('intro') === '0';
+  if (!linkedSeat && !quiet) {
+    cameraController.playIntro();
+    const title = mountIntro(el('stage-overlay'), stadium.data.name, () => cameraController.skipIntro());
+    const watch = () => (cameraController.introPlaying ? requestAnimationFrame(watch) : title.hide());
+    requestAnimationFrame(watch);
+  }
+  openFromHash(linkedSeat);
   // replaceState never fires this, so it only reacts to links pasted or followed in the same tab.
   window.addEventListener('hashchange', () => openFromHash(decodeURIComponent(location.hash.slice(1)) || null));
 
@@ -254,7 +282,7 @@ async function boot(): Promise<void> {
         requestAnimationFrame(tick);
       });
     Object.assign(window, {
-      __stadium: { stadium, tickets, ctx, cameraController, fps, store, actions, seats, crowd, lighting, picker, resolution, goToSeat, benchmark },
+      __stadium: { stadium, tickets, vip, ctx, cameraController, fps, store, actions, seats, crowd, lighting, picker, resolution, goToSeat, benchmark },
     });
   }
 }

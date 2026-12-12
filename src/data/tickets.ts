@@ -116,6 +116,16 @@ export class Tickets {
     return this.sold[ref.section][this.stadium.instanceIndex(ref)] === 1;
   }
 
+  /** Mark seats (by instance index) sold or free, e.g. all of a VIP box, which is sold whole. */
+  setSold(section: number, instances: number[], sold: boolean): void {
+    const flags = this.sold[section];
+    for (const i of instances) {
+      if (flags[i] === Number(sold)) continue;
+      flags[i] = Number(sold);
+      this.availableCount[section] += sold ? -1 : 1;
+    }
+  }
+
   isSoldAt(section: number, instance: number): boolean {
     return this.sold[section][instance] === 1;
   }

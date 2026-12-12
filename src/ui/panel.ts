@@ -6,6 +6,7 @@ import { sameSeat, type AppState, type AppStore } from '../state/store';
 import { mountLegend } from './legend';
 import { escapeHtml, rowName, sectionArea, seatNumbers, standLabel, tierLabel } from './labels';
 import { describeView, viewNotes } from '../data/viewNotes';
+import { VIP_PERKS, type VipBox, type VipBoxes } from '../data/vipBoxes';
 
 const option = (value: string, label: string, disabled = false) => {
   const o = document.createElement('option');
@@ -16,7 +17,14 @@ const option = (value: string, label: string, disabled = false) => {
 };
 
 /** Dropdown seat finder, selected seat card, chosen seat and price legend. Mirrors 3D selection both ways. */
-export function mountPanel(root: HTMLElement, stadium: Stadium, tickets: Tickets, store: AppStore, actions: Actions): void {
+export function mountPanel(
+  root: HTMLElement,
+  stadium: Stadium,
+  tickets: Tickets,
+  store: AppStore,
+  actions: Actions,
+  vip: VipBoxes,
+): void {
   root.innerHTML = `
     <button type="button" class="sheet-toggle" id="sheet-toggle" aria-expanded="true" aria-controls="panel-body">
       <span id="sheet-summary">Seats &amp; prices</span><span class="sheet-chevron" aria-hidden="true">▾</span>
@@ -84,7 +92,10 @@ export function mountPanel(root: HTMLElement, stadium: Stadium, tickets: Tickets
   store.subscribe((s, p) => {
     if (s.selectedSeat !== p.selectedSeat || s.mode !== p.mode) {
       const ref = s.selectedSeat;
-      summary.textContent = ref
+      const box = vip.boxOf(ref);
+      summary.textContent = box
+        ? `VIP ${box.name} · ${tickets.format(box.pricePerGuest)} per guest${box.sold ? ' · taken' : ''}`
+        : ref
         ? (({ section, row, seat }) => `Sec ${section} · Row ${row} · Seat ${seat}`)(seatNumbers(stadium, ref)) +
           ` · ${tickets.format(tickets.price(ref))}${tickets.isSold(ref) ? ' · sold' : ''}`
         : 'Seats & prices';
@@ -101,6 +112,7 @@ export function mountPanel(root: HTMLElement, stadium: Stadium, tickets: Tickets
   const card = root.querySelector<HTMLElement>('#seat-card')!;
   const chosen = root.querySelector<HTMLElement>('#chosen')!;
   const chosenBody = root.querySelector<HTMLElement>('#chosen-body')!;
+  const chosenHeading = root.querySelector<HTMLElement>('#chosen-h')!;
 
   const filters = () => store.get().filters;
 
@@ -150,6 +162,11 @@ export function mountPanel(root: HTMLElement, stadium: Stadium, tickets: Tickets
     const f = filters();
     stadium.sections[si].rows[ri].seats.forEach((t, ki) => {
       const ref = { section: si, row: ri, seat: ki };
+      const box = vip.boxOf(ref);
+      if (box) {
+        seatSel.append(option(String(ki), `Seat ${t[0]} · VIP ${box.name}${box.sold ? ' · taken' : ''}`, box.sold));
+        return;
+      }
       const sold = tickets.isSold(ref);
       const ok = !sold && tickets.matches(ref, f);
       const price = tickets.format(tickets.price(ref));
@@ -180,10 +197,30 @@ export function mountPanel(root: HTMLElement, stadium: Stadium, tickets: Tickets
         if (s.chosenSeat) actions.viewSeat(s.chosenSeat);
         break;
       case 'choose':
-        if (s.selectedSeat && !tickets.isSold(s.selectedSeat)) store.set({ chosenSeat: s.selectedSeat });
+        if (s.selectedSeat && !tickets.isSold(s.selectedSeat) && !vip.boxOf(s.selectedSeat))
+          store.set({ chosenSeat: s.selectedSeat, chosenBox: null });
         break;
       case 'clear-chosen':
-        store.set({ chosenSeat: null });
+        store.set({ chosenSeat: null, chosenBox: null });
+        break;
+      case 'vip-upgrade': {
+        const box = vip.nearestFree(vip.boxes.length / 2);
+        if (box) actions.viewSeat(box.view);
+        break;
+      }
+      case 'vip-prev':
+      case 'vip-next': {
+        const box = vip.boxOf(s.selectedSeat);
+        if (box) actions.viewSeat(vip.step(box, btn.dataset.action === 'vip-next' ? 1 : -1).view);
+        break;
+      }
+      case 'vip-book': {
+        const box = vip.boxOf(s.selectedSeat);
+        if (box && !box.sold) store.set({ chosenBox: box.index, chosenSeat: null });
+        break;
+      }
+      case 'view-box':
+        if (s.chosenBox != null) actions.viewSeat(vip.boxes[s.chosenBox].view);
         break;
     }
   });
@@ -209,12 +246,52 @@ export function mountPanel(root: HTMLElement, stadium: Stadium, tickets: Tickets
       </dl>`;
   };
 
+  const boxFacts = (box: VipBox) => {
+    const sec = stadium.sections[box.section];
+    return `
+      <p class="vip-badge"><span aria-hidden="true">★</span> VIP hospitality</p>
+      <dl>
+        <div class="stat-row"><dt>Box</dt><dd>${escapeHtml(box.name)} of ${vip.boxes.length}</dd></div>
+        <div class="stat-row"><dt>Area</dt><dd>${escapeHtml(sectionArea(stadium, sec))}</dd></div>
+        <div class="stat-row"><dt>Guests</dt><dd>Up to ${box.guests}</dd></div>
+        <div class="stat-row"><dt>Per guest</dt><dd class="price">${tickets.format(box.pricePerGuest)}</dd></div>
+        <div class="stat-row"><dt>Whole box</dt><dd>${tickets.format(box.pricePerGuest * box.guests)}</dd></div>
+        <div class="stat-row"><dt>Status</dt><dd class="${box.sold ? 'status-sold' : 'status-free'}">${box.sold ? '✕ Taken' : '✓ Available'}</dd></div>
+      </dl>
+      <ul class="vip-perks">${VIP_PERKS.map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`;
+  };
+
+  const renderBoxCard = (s: AppState, box: VipBox) => {
+    const booked = s.chosenBox === box.index;
+    const book = box.sold
+      ? '<button type="button" class="btn" disabled>Taken, not available</button>'
+      : booked
+        ? '<button type="button" class="btn btn-vip" disabled>✓ Booked</button>'
+        : '<button type="button" class="btn btn-vip" data-action="vip-book">Book box</button>';
+    const nav =
+      vip.boxes.length > 1
+        ? `<button type="button" class="btn btn-step" data-action="vip-prev" aria-label="Previous free box" title="Previous free box">‹</button>
+           <button type="button" class="btn btn-step" data-action="vip-next" aria-label="Next free box" title="Next free box">›</button>`
+        : '';
+    card.innerHTML = `${boxFacts(box)}<div class="card-actions">${nav}${book}</div>`;
+  };
+
+  /** "Upgrade to VIP box" with the cheapest box's price, if any box is free. */
+  const upgradeButton = () => {
+    const free = vip.boxes.filter((b) => !b.sold);
+    if (!free.length) return '';
+    const from = Math.min(...free.map((b) => b.pricePerGuest));
+    return `<button type="button" class="btn btn-vip btn-wide" data-action="vip-upgrade">★ Upgrade to a VIP box <span class="btn-note">from ${tickets.format(from)} per guest</span></button>`;
+  };
+
   const renderCard = (s: AppState) => {
     const ref = s.selectedSeat;
     if (!ref) {
       card.innerHTML = `<p class="muted">No seat yet. Click a section, then a seat, or use the menus above.</p>`;
       return;
     }
+    const box = vip.boxOf(ref);
+    if (box) return renderBoxCard(s, box);
     const sold = tickets.isSold(ref);
     const isChosen = sameSeat(ref, s.chosenSeat);
     const view = s.mode === 'seat' ? '' : '<button type="button" class="btn" data-action="view">View from this seat</button>';
@@ -223,12 +300,26 @@ export function mountPanel(root: HTMLElement, stadium: Stadium, tickets: Tickets
       : isChosen
         ? '<button type="button" class="btn btn-primary" disabled>✓ Selected</button>'
         : '<button type="button" class="btn btn-primary" data-action="choose">Select seat</button>';
-    card.innerHTML = `${seatFacts(ref)}<div class="card-actions">${view}${choose}</div>`;
+    card.innerHTML = `${seatFacts(ref)}<div class="card-actions">${view}${choose}</div>${sold || s.chosenSeat ? '' : `<div class="card-actions">${upgradeButton()}</div>`}`;
   };
 
   const renderChosen = (s: AppState) => {
     const ref = s.chosenSeat;
-    chosen.hidden = !ref;
+    const box = s.chosenBox == null ? null : vip.boxes[s.chosenBox];
+    chosen.hidden = !ref && !box;
+    chosenHeading.textContent = box ? 'Your VIP box' : 'Your seat';
+    chosen.classList.toggle('card-vip', !!box);
+    if (box) {
+      chosenBody.innerHTML = `
+        <p class="chosen-line"><b>${escapeHtml(box.name)}</b> · up to ${box.guests} guests
+          <span class="price">${tickets.format(box.pricePerGuest)} pp</span></p>
+        <p class="muted">Whole box ${tickets.format(box.pricePerGuest * box.guests)}, hospitality included. Held in this session. No payment is taken in this preview.</p>
+        <div class="card-actions">
+          <button type="button" class="btn" data-action="view-box">View</button>
+          <button type="button" class="btn" data-action="clear-chosen">Remove</button>
+        </div>`;
+      return;
+    }
     if (!ref) return;
     const n = seatNumbers(stadium, ref);
     chosenBody.innerHTML = `
@@ -238,7 +329,8 @@ export function mountPanel(root: HTMLElement, stadium: Stadium, tickets: Tickets
       <div class="card-actions">
         <button type="button" class="btn" data-action="view-chosen">View</button>
         <button type="button" class="btn" data-action="clear-chosen">Remove</button>
-      </div>`;
+      </div>
+      <div class="card-actions">${upgradeButton()}</div>`;
   };
 
   const sync = (s: AppState, prev?: AppState) => {
@@ -257,8 +349,9 @@ export function mountPanel(root: HTMLElement, stadium: Stadium, tickets: Tickets
         seatSel.value = String(ref.seat);
       }
     }
-    if (s.selectedSeat !== prev?.selectedSeat || s.mode !== prev?.mode || s.chosenSeat !== prev?.chosenSeat) renderCard(s);
-    if (s.chosenSeat !== prev?.chosenSeat) renderChosen(s);
+    const chosenChanged = s.chosenSeat !== prev?.chosenSeat || s.chosenBox !== prev?.chosenBox;
+    if (s.selectedSeat !== prev?.selectedSeat || s.mode !== prev?.mode || chosenChanged) renderCard(s);
+    if (chosenChanged) renderChosen(s);
   };
   store.subscribe((s, p) => {
     if (
@@ -266,6 +359,7 @@ export function mountPanel(root: HTMLElement, stadium: Stadium, tickets: Tickets
       s.selectedSeat !== p.selectedSeat ||
       s.mode !== p.mode ||
       s.chosenSeat !== p.chosenSeat ||
+      s.chosenBox !== p.chosenBox ||
       s.filters !== p.filters
     ) {
       sync(s, p);

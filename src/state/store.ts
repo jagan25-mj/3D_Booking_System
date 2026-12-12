@@ -16,6 +16,8 @@ export interface AppState {
   selectedSeat: SeatRef | null;
   /** Seat the user confirmed with "Select seat". */
   chosenSeat: SeatRef | null;
+  /** VIP box (index into the boxes) the user booked instead of a seat. */
+  chosenBox: number | null;
   filters: TicketFilters;
   showLabels: boolean;
   /** Short transient message for the overlay (e.g. "No free seat that way"). */
@@ -64,6 +66,7 @@ export const initialState: AppState = {
   hoveredSeat: null,
   selectedSeat: null,
   chosenSeat: null,
+  chosenBox: null,
   filters: { categories: { A: true, B: true, C: true, D: true }, minPrice: 0, maxPrice: Infinity },
   showLabels: true,
   notice: null,

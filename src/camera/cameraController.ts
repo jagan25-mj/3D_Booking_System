@@ -36,6 +36,10 @@ interface Flight {
   near0: number;
   near1: number;
   interruptible: boolean;
+  /** Keep the camera turned to this point all the way, instead of turning from q0 to q1. */
+  look?: THREE.Vector3;
+  /** The opening flight in from afar (see playIntro). */
+  intro?: boolean;
   done: () => void;
 }
 
@@ -118,6 +122,63 @@ export class CameraController {
 
   get busy(): boolean {
     return this.flight !== null;
+  }
+
+  /** The opening flight is still running. */
+  get introPlaying(): boolean {
+    return !!this.flight?.intro;
+  }
+
+  /**
+   * Opening flight: starts high over the city, a long way out, and sweeps down round the stadium
+   * in a descending spiral to the overview, looking at the centre spot all the way. Any command
+   * (or skipIntro) takes over from wherever the camera has got to.
+   */
+  playIntro(duration = 6.5): void {
+    const end = OVERVIEW_POS.clone();
+    const r1 = Math.hypot(end.x, end.z);
+    const a1 = Math.atan2(end.z, end.x);
+    const turn = Math.PI * 0.85;
+    const r0 = 760;
+    const y0 = 430;
+    const path: Segment = {
+      length: 0,
+      clamped: true,
+      at: (t, out) => {
+        // Radius closes in faster than the height drops, so the bowl opens up before the camera settles.
+        const k = 1 - (1 - t) ** 2;
+        const a = a1 - turn * (1 - t);
+        const r = r0 + (r1 - r0) * k;
+        out.set(Math.cos(a) * r, y0 + (end.y - y0) * t, Math.sin(a) * r);
+      },
+    };
+    const p = new THREE.Vector3();
+    const q = new THREE.Vector3();
+    path.at(0, q);
+    for (let i = 1; i <= 64; i++) {
+      path.at(i / 64, p);
+      path.length += p.distanceTo(q);
+      q.copy(p);
+    }
+    path.at(0, this.camera.position);
+    this.camera.fov = 30;
+    this.camera.lookAt(OVERVIEW_TARGET);
+    this.camera.updateProjectionMatrix();
+    this.controls.enabled = false;
+    const q1 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(end, OVERVIEW_TARGET, THREE.Object3D.DEFAULT_UP));
+    this.startFlight([path], q1, ORBIT_FOV, ORBIT_NEAR, true, duration, () => {
+      this.mode = 'orbit';
+      this.controls.target.copy(OVERVIEW_TARGET);
+      this.controls.enabled = true;
+      this.controls.update();
+    });
+    this.flight!.look = OVERVIEW_TARGET.clone();
+    this.flight!.intro = true;
+  }
+
+  /** Cut the opening flight short: a quick, smooth move on to the overview. */
+  skipIntro(): void {
+    if (this.flight?.intro) this.goOverview();
   }
 
   /* ---------- commands ---------- */
@@ -240,7 +301,8 @@ export class CameraController {
       f.elapsed = Math.min(f.duration, f.elapsed + dt);
       const s = easeInOut(f.duration === 0 ? 1 : f.elapsed / f.duration);
       this.samplePath(f, s, cam.position);
-      cam.quaternion.slerpQuaternions(f.q0, f.q1, easeInOut(Math.min(1, s * 1.15)));
+      if (f.look) cam.lookAt(f.look);
+      else cam.quaternion.slerpQuaternions(f.q0, f.q1, easeInOut(Math.min(1, s * 1.15)));
       cam.fov = f.fov0 + (f.fov1 - f.fov0) * s;
       cam.near = f.near0 + (f.near1 - f.near0) * s;
       cam.updateProjectionMatrix();

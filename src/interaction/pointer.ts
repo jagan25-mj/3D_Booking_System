@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CameraController } from '../camera/cameraController';
 import type { SeatRef, Stadium } from '../data/loadData';
 import type { Tickets } from '../data/tickets';
+import type { VipBox } from '../data/vipBoxes';
 import type { Actions } from '../state/actions';
 import { sameSeat, type AppStore } from '../state/store';
 import { escapeHtml, sectionArea, seatNumbers } from '../ui/labels';
@@ -16,6 +17,8 @@ export class PointerInput {
   private pending: { x: number; y: number } | null = null;
   private down: { id: number; x: number; y: number; t: number } | null = null;
   private readonly ndcVec = new THREE.Vector2();
+  /** VIP box a seat belongs to, if any: its seats are sold with the box. */
+  vipBoxOf: (ref: SeatRef) => VipBox | null = () => null;
 
   constructor(
     private readonly dom: HTMLElement,
@@ -112,6 +115,15 @@ export class PointerInput {
   }
 
   private seatTip(ref: SeatRef): string {
+    const box = this.vipBoxOf(ref);
+    if (box) {
+      return (
+        `<strong>VIP ${escapeHtml(box.name)} · ${box.guests} guests</strong>` +
+        `<span>${this.tickets.format(box.pricePerGuest)} per guest · hospitality included</span>` +
+        `<span class="${box.sold ? 'status-sold' : 'status-free'}">${box.sold ? '✕ Box taken' : '✓ Available'}</span>` +
+        `<span class="muted">${box.sold ? 'Sold, not selectable' : 'Click to see the view from this box'}</span>`
+      );
+    }
     const n = seatNumbers(this.stadium, ref);
     const reason = this.blocked(ref);
     const verb = this.store.get().mode === 'seat' ? 'Click to move to this seat' : 'Click to view from this seat';
