@@ -1,7 +1,13 @@
 import type { SeatRef, Stadium } from '../data/loadData';
+import type { SportWords } from '../data/sport';
 import type { Row, Section, Side, TierId, Zone } from '../data/types';
 
 export const zoneLabel: Record<Zone, string> = { sideline: 'Sideline', end: 'Behind the goal', corner: 'Corner' };
+
+/** Names the end seats for the venue's sport ("Behind the goal" is football's). Call once at start-up. */
+export function useSportLabels(w: SportWords): void {
+  zoneLabel.end = w.endZone;
+}
 
 export const sideLabel: Record<Side, string> = {
   N: 'North',

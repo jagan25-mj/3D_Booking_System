@@ -1,4 +1,5 @@
 import type { Stadium } from '../data/loadData';
+import { wordsFor } from '../data/sport';
 import type { Actions } from '../state/actions';
 import type { AppState, AppStore, Mode } from '../state/store';
 import { escapeHtml, seatNumbers } from './labels';
@@ -11,6 +12,7 @@ const HINTS: Record<Mode, string> = {
 
 /** Controls drawn over the 3D view: back button, seat-view toolbar and a context hint. */
 export function mountOverlay(root: HTMLElement, stadium: Stadium, store: AppStore, actions: Actions): void {
+  const w = wordsFor(stadium.data);
   root.innerHTML = `
     <div class="overlay-top">
       <button type="button" class="btn btn-overlay" id="btn-back" hidden>
@@ -32,8 +34,8 @@ export function mountOverlay(root: HTMLElement, stadium: Stadium, store: AppStor
           <input id="fov" type="range" min="60" max="100" step="1" aria-describedby="fov-out" />
           <output id="fov-out" for="fov"></output>
         </div>
-        <button type="button" class="btn btn-overlay" id="btn-aim" aria-pressed="false" title="Look at the centre spot instead of the nearest part of the pitch (C)">Centre spot</button>
-        <button type="button" class="btn btn-overlay" id="btn-recentre" title="Look back at the pitch (R)">Recentre</button>
+        <button type="button" class="btn btn-overlay" id="btn-aim" aria-pressed="false" title="Look at the ${w.centre} instead of the nearest part of the ${w.field} (C)">${w.centreButton}</button>
+        <button type="button" class="btn btn-overlay" id="btn-recentre" title="Look back at the ${w.field} (R)">Recentre</button>
       </div>
     </div>`;
 

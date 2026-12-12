@@ -1,4 +1,5 @@
 import { PIECE_SIDES } from './bowlPath';
+import { dataUrl } from './venue';
 import { seatId } from './seatId';
 import type { LegacyShellSpec, SeatTuple, Section, ShellSpec, StadiumData, TierId } from './types';
 
@@ -213,13 +214,13 @@ function validate(data: unknown): asserts data is StadiumData {
 }
 
 async function fetchJson(path: string): Promise<unknown> {
-  const res = await fetch(`${import.meta.env.BASE_URL}${path}`);
+  const res = await fetch(dataUrl(path));
   if (!res.ok) throw new Error(`Could not load ${path} (HTTP ${res.status})`);
   return res.json();
 }
 
 export async function loadStadium(): Promise<Stadium> {
-  const data = upgrade(await fetchJson('data/stadium.json'));
+  const data = upgrade(await fetchJson('stadium.json'));
   validate(data);
   return new Stadium(data);
 }

@@ -1,5 +1,7 @@
 import type { SeatRef, Stadium } from './loadData';
+import { wordsFor } from './sport';
 import type { Tickets } from './tickets';
+import type { StadiumData } from './types';
 
 /** Rows of seats in each box. */
 const BOX_ROWS = 2;
@@ -33,12 +35,16 @@ export interface VipBox {
   sold: boolean;
 }
 
-export const VIP_PERKS = [
+const VIP_PERKS = [
   'Private glazed box with padded seats',
   'Three-course dinner and drinks included',
   'Lounge access from two hours before kick-off',
-  'Matchday programme and reserved parking',
 ];
+
+/** The perks of a box at this venue. */
+export function vipPerks(data: Pick<StadiumData, 'sport'>): string[] {
+  return [...VIP_PERKS, wordsFor(data).perk];
+}
 
 /**
  * The stand with the team dugouts in front of it (or the north stand), as its section side.
@@ -46,7 +52,7 @@ export const VIP_PERKS = [
  */
 function mainSide(stadium: Stadium): 'N' | 'S' {
   const dugout = stadium.data.shell?.dugouts?.[0];
-  if (!dugout) return 'N';
+  if (!dugout) return stadium.sections.some((s) => s.side === 'N' && s.zone === 'sideline') ? 'N' : 'S';
   const north = stadium.sections.findIndex((s) => s.side === 'N');
   if (north < 0) return 'S';
   return Math.sign(stadium.meta[north].centre[2]) === Math.sign(dugout.z) ? 'N' : 'S';

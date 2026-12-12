@@ -1,6 +1,7 @@
 import { offsetAt, PIECE_SIDES } from './bowlPath';
 import type { SeatRef, Stadium } from './loadData';
 import { standOverhangs } from './overhang';
+import type { SportWords } from './sport';
 
 /** What limits the view from one seat, worked out from the seat data and the building shell. */
 export interface ViewNotes {
@@ -133,36 +134,37 @@ export function viewNotes(stadium: Stadium, ref: SeatRef): ViewNotes {
 }
 
 /** Sightline guidance: 60 mm acceptable, 90 mm good, 120 mm excellent. */
-function clearanceText(n: ViewNotes): string | null {
+function clearanceText(n: ViewNotes, w: SportWords): string | null {
+  const edge = `the near ${w.edge}`;
   if (n.clearance === null) return null;
   const mm = Math.round(n.clearance);
   if (n.over === 'wall') {
-    return mm >= 0 ? `Clear over the front wall (${mm} mm)` : `Front wall hides the near touchline (${mm} mm)`;
+    return mm >= 0 ? `Clear over the front wall (${mm} mm)` : `Front wall hides ${edge} (${mm} mm)`;
   }
   if (mm >= 120) return `Excellent over the row in front (${mm} mm)`;
   if (mm >= 90) return `Good over the row in front (${mm} mm)`;
   if (mm >= 60) return `Acceptable over the row in front (${mm} mm)`;
-  if (mm >= 0) return `Tight: heads in front may hide the near touchline (${mm} mm)`;
-  return `Heads in front hide the near touchline (${mm} mm)`;
+  if (mm >= 0) return `Tight: heads in front may hide ${edge} (${mm} mm)`;
+  return `Heads in front hide ${edge} (${mm} mm)`;
 }
 
 /** Label/text pairs for the seat card. */
-export function describeView(n: ViewNotes): Array<[string, string]> {
+export function describeView(n: ViewNotes, w: SportWords): Array<[string, string]> {
   const out: Array<[string, string]> = [];
-  const sight = clearanceText(n);
-  const dugout = 'a dugout hides part of the near touchline';
+  const sight = clearanceText(n, w);
+  const dugout = `a dugout hides part of the near ${w.edge}`;
   if (sight) out.push(['Sightline', n.dugout ? `${sight}; ${dugout}` : sight]);
   else if (n.dugout) out.push(['Sightline', dugout[0].toUpperCase() + dugout.slice(1)]);
   const cover = n.covered === 'tier' ? 'Under the tier above' : n.covered === 'roof' ? 'Under the roof' : 'Open to the sky';
   const what = n.covered === 'tier' ? 'the tier above' : 'the roof edge';
   const angle = n.topAngle === null ? null : Math.round(n.topAngle);
   const top =
-    angle === null || angle >= 25
+    angle === null || angle >= 25 || !w.high
       ? ''
       : angle < 2
-        ? `; ${what} is about level with your eyes, so high balls soon go out of sight`
-        : `; ${what} cuts the view ${angle}° above eye level, so high balls can go out of sight`;
+        ? `; ${what} is about level with your eyes, so ${w.high} soon go out of sight`
+        : `; ${what} cuts the view ${angle}° above eye level, so ${w.high} can go out of sight`;
   out.push(['Cover', cover + top]);
-  out.push(['Distance', `${Math.round(n.toPitch)} m to the pitch, ${Math.round(n.toCentre)} m to the centre spot, eyes ${Math.round(n.height)} m up`]);
+  out.push(['Distance', `${Math.round(n.toPitch)} m to the ${w.field}, ${Math.round(n.toCentre)} m to the ${w.centre}, eyes ${Math.round(n.height)} m up`]);
   return out;
 }

@@ -63,6 +63,24 @@ export type CameraMode = 'orbit' | 'seat';
  */
 export type SeatAim = 'near' | 'centre';
 
+/** Half-extents of the default stadium's seating, which OVERVIEW_POS was set for. */
+const DEFAULT_EXTENT: [number, number] = [116, 96];
+
+/**
+ * How much bigger (or smaller) than the default stadium this venue's seating is. Football
+ * grounds keep the overview they were designed with.
+ */
+function venueScale(stadium: Stadium): number {
+  if (!stadium.data.sport || stadium.data.sport === 'football') return 1;
+  let ex = 0;
+  let ez = 0;
+  for (const m of stadium.meta) {
+    ex = Math.max(ex, Math.abs(m.centre[0]) + m.radius);
+    ez = Math.max(ez, Math.abs(m.centre[2]) + m.radius);
+  }
+  return Math.max(ex / DEFAULT_EXTENT[0], ez / DEFAULT_EXTENT[1]);
+}
+
 /**
  * Owns the camera in both modes and every animated move between them.
  *
@@ -89,6 +107,10 @@ export class CameraController {
   private curPitch = 0;
   private drag: { id: number; x: number; y: number } | null = null;
   private readonly tmp = new THREE.Vector3();
+  /** Overview position, scaled to the venue: a basketball arena is far smaller than a circuit. */
+  private readonly overviewPos: THREE.Vector3;
+  /** Venue size relative to the default stadium (1 for every football ground). */
+  private readonly scale: number;
 
   constructor(
     private readonly camera: THREE.PerspectiveCamera,
@@ -97,9 +119,13 @@ export class CameraController {
     /** Lowest height the free camera may sit at, from the built model (see buildClearance). */
     private readonly clearance: Clearance = () => 3,
   ) {
+    this.scale = venueScale(stadium);
+    this.overviewPos = OVERVIEW_POS.clone().multiplyScalar(this.scale);
+    // A lone grandstand (Formula 1) is seen from across the track, so it faces the camera.
+    if (!stadium.sections.some((s) => s.side !== 'S')) this.overviewPos.z *= -1;
     camera.fov = ORBIT_FOV;
     camera.near = ORBIT_NEAR;
-    camera.position.copy(OVERVIEW_POS);
+    camera.position.copy(this.overviewPos);
     camera.updateProjectionMatrix();
 
     const c = (this.controls = new OrbitControls(camera, dom));
@@ -107,7 +133,7 @@ export class CameraController {
     c.enableDamping = true;
     c.dampingFactor = 0.08;
     c.minDistance = 8;
-    c.maxDistance = 520;
+    c.maxDistance = 520 * Math.max(1, this.scale);
     c.maxPolarAngle = 1.48;
     c.screenSpacePanning = false;
     c.zoomToCursor = true;
@@ -135,12 +161,12 @@ export class CameraController {
    * (or skipIntro) takes over from wherever the camera has got to.
    */
   playIntro(duration = 6.5): void {
-    const end = OVERVIEW_POS.clone();
+    const end = this.overviewPos.clone();
     const r1 = Math.hypot(end.x, end.z);
     const a1 = Math.atan2(end.z, end.x);
     const turn = Math.PI * 0.85;
-    const r0 = 760;
-    const y0 = 430;
+    const r0 = 760 * Math.max(0.6, this.scale);
+    const y0 = 430 * Math.max(0.6, this.scale);
     const path: Segment = {
       length: 0,
       clamped: true,
@@ -184,7 +210,7 @@ export class CameraController {
   /* ---------- commands ---------- */
 
   goOverview(): void {
-    this.flyToOrbitPose(OVERVIEW_POS, OVERVIEW_TARGET);
+    this.flyToOrbitPose(this.overviewPos, OVERVIEW_TARGET);
   }
 
   goSection(section: number): void {

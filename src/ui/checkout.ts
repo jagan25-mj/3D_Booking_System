@@ -1,4 +1,5 @@
 import type { SeatRef, Stadium } from '../data/loadData';
+import { wordsFor } from '../data/sport';
 import { bookingRef, formatHold, HOLD_MS, quote, ticketCodeSvg, type Item, type Order, type Quote } from '../data/orders';
 import type { Tickets } from '../data/tickets';
 import type { VipBoxes } from '../data/vipBoxes';
@@ -184,7 +185,7 @@ export function mountCheckout(deps: CheckoutDeps): void {
       <article class="ticket${box ? ' ticket-vip' : ''}" aria-label="Your ticket">
         <header class="ticket-head">
           <span>${escapeHtml(stadium.data.name)}</span>
-          <span>${box ? '★ VIP hospitality' : 'Matchday ticket'}</span>
+          <span>${box ? '★ VIP hospitality' : escapeHtml(wordsFor(stadium.data).ticket)}</span>
         </header>
         <p class="ticket-holder">${escapeHtml(o.name)}</p>
         <dl class="ticket-facts">${facts}</dl>

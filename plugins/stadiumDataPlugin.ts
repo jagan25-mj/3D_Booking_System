@@ -31,7 +31,7 @@ const FILES = ['stadium.json', 'tickets.json'] as const;
 type DataFiles = Record<(typeof FILES)[number], string>;
 
 /** Generates both data files for a named config, logging a one-line summary of each. */
-function generate(name: string): DataFiles {
+function generate(name: string, quiet = false): DataFiles {
   const config = stadiumConfigs[name];
   if (!config) {
     throw new Error(`STADIUM_CONFIG="${name}" is not in src/config/index.ts (have: ${Object.keys(stadiumConfigs).join(', ')})`);
@@ -40,7 +40,7 @@ function generate(name: string): DataFiles {
   const seats = stadium.sections.reduce((n, s) => n + s.rows.reduce((m, r) => m + r.seats.length, 0), 0);
   const tickets = generateTickets(stadium);
   const sold = Object.values(tickets.sold).reduce((n, l) => n + l.length, 0);
-  console.log(`${name}: ${stadium.sections.length} sections, ${seats} seats, ${sold} sold (${Math.round((sold / seats) * 100)}%)`);
+  if (!quiet) console.log(`${name}: ${stadium.sections.length} sections, ${seats} seats, ${sold} sold (${Math.round((sold / seats) * 100)}%)`);
   return { 'stadium.json': JSON.stringify(stadium), 'tickets.json': JSON.stringify(tickets) };
 }
 
@@ -57,6 +57,9 @@ function generate(name: string): DataFiles {
  */
 export function stadiumDataPlugin(): Plugin {
   let venue: DataFiles | null = null;
+  /** Every config, for the in-app venue picker: served at data/venues/<name>/ and listed in data/venues.json. */
+  let all: Map<string, DataFiles> | null = null;
+  let list = '';
   let base = '/';
   let outDir = 'dist';
   return {
@@ -69,6 +72,11 @@ export function stadiumDataPlugin(): Plugin {
       if (process.env.STADIUM_DATA === 'external' || process.env.VITEST) return;
       const name = process.env.STADIUM_CONFIG || 'default';
       const files = generate(name);
+      all = new Map(Object.keys(stadiumConfigs).map((id) => [id, id === name ? files : generate(id, true)]));
+      list = JSON.stringify({
+        current: name,
+        venues: Object.entries(stadiumConfigs).map(([id, c]) => ({ id, name: c.name, sport: c.sport ?? 'football' })),
+      });
       if (name !== 'default') {
         venue = files;
         console.log(`${name}: ${cfg.command === 'build' ? 'written to the build output' : 'served from memory'}; public/data left as it is`);
@@ -81,17 +89,33 @@ export function stadiumDataPlugin(): Plugin {
     configureServer(server) {
       // Added directly (not returned), so it runs before Vite serves public/ files.
       server.middlewares.use((req, res, next) => {
-        const path = req.url?.split('?')[0];
+        const path = req.url?.split('?')[0] ?? '';
+        const send = (body: string) => {
+          res.setHeader('Content-Type', 'application/json');
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(body);
+        };
+        if (all && path === `${base}data/venues.json`) return send(list);
+        const m = path.match(/\/data\/venues\/([a-z0-9-]+)\/(stadium|tickets)\.json$/);
+        const picked = m && path.startsWith(`${base}data/venues/`) ? all?.get(m[1]) : undefined;
+        if (picked) return send(picked[`${m![2]}.json` as keyof DataFiles]);
         const file = venue && FILES.find((f) => path === `${base}data/${f}`);
         if (!venue || !file) return next();
-        res.setHeader('Content-Type', 'application/json');
-        res.setHeader('Cache-Control', 'no-store');
-        res.end(venue[file]);
+        send(venue[file]);
       });
     },
     writeBundle() {
-      if (!venue) return;
       const dir = resolve(outDir, 'data');
+      if (all) {
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(resolve(dir, 'venues.json'), list);
+        for (const [id, files] of all) {
+          const sub = resolve(dir, 'venues', id);
+          mkdirSync(sub, { recursive: true });
+          for (const f of FILES) writeFileSync(resolve(sub, f), files[f]);
+        }
+      }
+      if (!venue) return;
       mkdirSync(dir, { recursive: true });
       for (const f of FILES) writeFileSync(resolve(dir, f), venue[f]);
     },

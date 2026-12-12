@@ -196,8 +196,13 @@ export interface SurroundingBuilding {
  */
 export type CornerStyle = 'round' | 'square';
 
+/** What is played in the middle. Decides the playing surface and the words the UI uses for it. */
+export type Sport = 'football' | 'cricket' | 'basketball' | 'f1';
+
 export interface StadiumConfig {
   name: string;
+  /** Default 'football'. */
+  sport?: Sport;
   pitch: { length: number; width: number; runoffSide: number; runoffEnd: number };
   bowl: {
     /** Corner radius of the front-row line; larger = rounder bowl. */
@@ -429,6 +434,8 @@ export interface TierInfo {
 export interface StadiumData {
   version: 2;
   name: string;
+  /** Omitted for football, so football venues keep their old JSON. */
+  sport?: Sport;
   /** Tier names, front to back. Optional: without it the UI derives names from the tier count. */
   tiers?: TierInfo[];
   pitch: { length: number; width: number };

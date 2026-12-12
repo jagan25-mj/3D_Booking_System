@@ -5,8 +5,9 @@ import type { Actions } from '../state/actions';
 import { sameSeat, type AppState, type AppStore } from '../state/store';
 import { mountLegend } from './legend';
 import { escapeHtml, rowName, sectionArea, seatNumbers, standLabel, tierLabel } from './labels';
+import { wordsFor } from '../data/sport';
 import { describeView, viewNotes } from '../data/viewNotes';
-import { VIP_PERKS, type VipBox, type VipBoxes } from '../data/vipBoxes';
+import { vipPerks, type VipBox, type VipBoxes } from '../data/vipBoxes';
 import { formatHold, SEAT_FEE } from '../data/orders';
 
 const option = (value: string, label: string, disabled = false) => {
@@ -71,7 +72,7 @@ export function mountPanel(
       <dl>
         <div class="stat-row"><dt>Sections</dt><dd>${stadium.sections.length}</dd></div>
         <div class="stat-row"><dt>Seats</dt><dd>${stadium.totalSeats.toLocaleString('en')}</dd></div>
-        <div class="stat-row"><dt>Pitch</dt><dd>${stadium.data.pitch.length} × ${stadium.data.pitch.width} m</dd></div>
+        <div class="stat-row"><dt>${(([f, ...r]) => f.toUpperCase() + r.join(''))(wordsFor(stadium.data).field)}</dt><dd>${stadium.data.pitch.length} × ${stadium.data.pitch.width} m</dd></div>
       </dl>
     </section>
 
@@ -253,7 +254,7 @@ export function mountPanel(
         <div class="stat-row"><dt>Row</dt><dd>${escapeHtml(n.row)}</dd></div>
         <div class="stat-row"><dt>Seat</dt><dd>${n.seat}</dd></div>
         <div class="stat-row"><dt>Area</dt><dd>${escapeHtml(sectionArea(stadium, sec))}</dd></div>
-        ${describeView(viewNotes(stadium, ref))
+        ${describeView(viewNotes(stadium, ref), wordsFor(stadium.data))
           .map(([label, text]) => `<div class="stat-row"><dt>${label}</dt><dd>${escapeHtml(text)}</dd></div>`)
           .join('')}
         <div class="stat-row"><dt>Category</dt><dd><span class="swatch swatch-sm pat-${c.pattern}" style="--c:${c.color}" aria-hidden="true">${c.id}</span> ${c.id} · ${escapeHtml(c.label)}</dd></div>
@@ -275,7 +276,7 @@ export function mountPanel(
         <div class="stat-row"><dt>Whole box</dt><dd>${tickets.format(box.pricePerGuest * box.guests)}</dd></div>
         <div class="stat-row"><dt>Status</dt><dd class="${box.sold ? 'status-sold' : 'status-free'}">${box.sold ? '✕ Taken' : '✓ Available'}</dd></div>
       </dl>
-      <ul class="vip-perks">${VIP_PERKS.map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`;
+      <ul class="vip-perks">${vipPerks(stadium.data).map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`;
   };
 
   const renderBoxCard = (s: AppState, box: VipBox) => {

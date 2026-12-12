@@ -9,6 +9,8 @@ An interactive 3D soccer stadium where fans can preview the view from any seat b
 - Opening fly-in: the camera spirals down from high over the city to the overview, under the venue's name. Any click or key skips it; it is left out when a seat link is opened, when the system asks for reduced motion, in automated browsers, and with `?intro=0`
 - VIP boxes: glazed hospitality boxes over the front two rows of the main stand's middle tier on halfway, worked out from the seat data, so every venue has them. Their seats are gold and are sold only as a whole box. "Upgrade to a VIP box" flies you into the nearest free box; step between boxes, see the price per guest and the perks, and book the box in place of your seat
 - Checkout (a demo): a chosen seat or box is held for 10 minutes. Checkout runs review, ticket holder's name and email, and payment (a demo card or wallet: no card details are asked for and nothing is charged), then shows a mobile-style ticket with a booking reference and a QR-style code that does not scan. Paid seats and boxes turn sold, and "Your tickets" lists the session's bookings
+- More sports: a cricket ground (an oval field with the 22-yard strip, stumps, the 30-yard circle and a boundary rope), an indoor basketball arena (a painted court, hoops and a screen hung over centre court) and a Formula 1 main grandstand on the start/finish straight (the track, a grid of cars, the start gantry, the pit wall, the pit lane and the garages). Each has the same seat picking, VIP boxes and checkout, with the wording to suit, such as "near boundary" or "start line"
+- Venue picker in the top bar: switches between every venue in [`src/config/index.ts`](src/config/index.ts) (`?venue=<name>` in the address)
 - Day / evening lighting, crowd on sold seats in team colours (with an away end), Low / High quality, desktop and mobile layouts
 - Stadium details: aisle stairs leading up to tunnel mouths, handrails down steep aisles, tunnel mouths (vomitories) coming up through the lower tier, a players' tunnel with its canopy, scoreboards, team dugouts
 
@@ -183,7 +185,7 @@ Section numbers still run on within each tier, going round the bowl from the sou
 STADIUM_CONFIG=four-stands npm run dev
 ```
 
-In PowerShell: `$env:STADIUM_CONFIG='four-stands'; npm run dev`. Only the default config is written to `public/data/*.json` (the files in git). Any other config is served from memory by the dev server at the same URLs, and a build writes it into `dist/data/`, so previewing a venue never changes the committed data.
+In PowerShell: `$env:STADIUM_CONFIG='four-stands'; npm run dev`. Only the default config is written to `public/data/*.json` (the files in git). Any other config is served from memory by the dev server at the same URLs, and a build writes it into `dist/data/`, so previewing a venue never changes the committed data. Every config is also built for the in-app venue picker, at `data/venues/<name>/` with a list in `data/venues.json`; `?venue=<name>` loads one of them. The sports venues are `cricket`, `basketball` and `f1` (set by `sport` in their config).
 
 | Name | What it is |
 |---|---|

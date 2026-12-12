@@ -621,6 +621,7 @@ export function generateStadium(cfg: StadiumConfig): StadiumData {
   return {
     version: 2,
     name: cfg.name,
+    ...(cfg.sport && cfg.sport !== 'football' ? { sport: cfg.sport } : {}),
     tiers: [...cfg.tiers].sort((a, b) => a.id - b.id).map((t) => ({ id: t.id, name: t.name })),
     pitch: { length: cfg.pitch.length, width: cfg.pitch.width },
     seat: { spacing: seatSpacing, inset: seatInset, aisle: aisleWidth, eyeHeight: cfg.eyeHeight },

@@ -52,6 +52,21 @@ body {
   border-bottom: 1px solid var(--border);
 }
 
+.venue-pick select {
+  max-width: 200px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2, var(--surface));
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.venue-picker {
+  margin-right: auto;
+}
+
 .brand {
   margin: 0;
   font-size: 1.05rem;

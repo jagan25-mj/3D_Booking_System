@@ -1,4 +1,7 @@
 import './ui/styles.css';
+import { wordsFor } from './data/sport';
+import { useSportLabels } from './ui/labels';
+import { mountVenuePicker } from './ui/venuePicker';
 import * as THREE from 'three';
 import { CameraController } from './camera/cameraController';
 import { loadStadium, type Stadium } from './data/loadData';
@@ -106,8 +109,10 @@ function connectHash(store: AppStore, stadium: Stadium): string | null {
 }
 
 async function boot(): Promise<void> {
+  void mountVenuePicker(el('venue-picker'));
   await step('Loading seat map…');
   const stadium = await loadStadium();
+  useSportLabels(wordsFor(stadium.data));
   const tickets = await loadTickets(stadium);
   // Before the crowd is placed: a box's seats are all sold or all free.
   const vip = new VipBoxes(findVipBoxes(stadium, tickets));
@@ -135,7 +140,7 @@ async function boot(): Promise<void> {
   const vipBoxes = buildVipBoxes(stadium, vip.boxes);
   ctx.scene.add(vipBoxes);
   // Everything built that the free camera must stay out of (seats and crowd sit within the margin).
-  const built: Array<THREE.Object3D | null | undefined> = [steps, aisles, handrails, shell, details, openings, roof?.group, vipBoxes];
+  const built: Array<THREE.Object3D | null | undefined> = [steps, aisles, handrails, shell, details, openings, roof?.group, vipBoxes, pitch.getObjectByName('venue-structures')];
   const inner = buildClearance(built.filter((o): o is THREE.Object3D => !!o));
   // The buildings round it cover far more ground, so they get a coarser grid of their own.
   const outer = surroundings ? buildClearance([surroundings], { cell: 2 }) : null;

@@ -120,7 +120,11 @@ export class Lighting {
     this.key = new THREE.DirectionalLight();
     const sc = this.key.shadow;
     sc.mapSize.set(2048, 2048);
-    Object.assign(sc.camera, { left: -SHADOW_EXTENT, right: SHADOW_EXTENT, top: SHADOW_EXTENT, bottom: -SHADOW_EXTENT, near: 10, far: 700 });
+    // Wide enough for the whole bowl: a Formula 1 grandstand runs far past the default's 150 m.
+    const extent = shell
+      ? Math.max(SHADOW_EXTENT, Math.max(shell.shape.sx, shell.shape.sz) + shell.shape.r0 + Math.max(0, ...shell.stands.map((st) => st?.outerD ?? 0)))
+      : SHADOW_EXTENT;
+    Object.assign(sc.camera, { left: -extent, right: extent, top: extent, bottom: -extent, near: 10, far: 700 });
     sc.camera.updateProjectionMatrix();
     sc.bias = -0.0004;
     sc.normalBias = 0.06;

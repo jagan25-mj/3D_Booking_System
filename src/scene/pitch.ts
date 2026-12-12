@@ -3,6 +3,7 @@ import { bowlPieces, PIECE_SIDES, pointOnPiece, ringPoints } from '../data/bowlP
 import { openingHalf } from '../data/openings';
 import type { BowlShape, ShellSpec, StadiumData } from '../data/types';
 import { QuadBuilder, type V3 } from './geo';
+import { buildSurface } from './surfaces';
 
 const LINE = 0.12;
 const MARGIN = 4;
@@ -267,6 +268,7 @@ function surround(shape: BowlShape | null, length: number, width: number): THREE
 }
 
 export function buildPitch(data: StadiumData, maxAnisotropy: number): THREE.Group {
+  if (data.sport && data.sport !== 'football' && data.shell) return buildSurface(data, maxAnisotropy);
   const { length, width } = data.pitch;
   const group = new THREE.Group();
   group.name = 'pitch';

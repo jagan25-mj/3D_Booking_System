@@ -1,4 +1,5 @@
 import type { SeatRef, Stadium } from './loadData';
+import { dataUrl } from './venue';
 import { seatKey } from './seatId';
 import type { CategoryId, PriceCategory, TicketData } from './types';
 
@@ -187,7 +188,7 @@ function validate(data: unknown): asserts data is TicketData {
 }
 
 export async function loadTickets(stadium: Stadium): Promise<Tickets> {
-  const res = await fetch(`${import.meta.env.BASE_URL}data/tickets.json`);
+  const res = await fetch(dataUrl('tickets.json'));
   if (!res.ok) throw new Error(`Could not load data/tickets.json (HTTP ${res.status})`);
   const data: unknown = await res.json();
   validate(data);
