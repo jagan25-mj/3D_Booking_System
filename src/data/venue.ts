@@ -23,8 +23,7 @@ export function venueParam(): string | null {
 }
 
 /** URL of one of the venue's data files: 'stadium.json' or 'tickets.json'. */
-export function dataUrl(file: string): string {
-  const venue = venueParam();
+export function dataUrl(file: string, venue: string | null = venueParam()): string {
   return `${import.meta.env.BASE_URL}data/${venue ? `venues/${venue}/` : ''}${file}`;
 }
 

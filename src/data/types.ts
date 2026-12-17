@@ -197,12 +197,17 @@ export interface SurroundingBuilding {
 export type CornerStyle = 'round' | 'square';
 
 /** What is played in the middle. Decides the playing surface and the words the UI uses for it. */
-export type Sport = 'football' | 'cricket' | 'basketball' | 'f1';
+export type Sport = 'football' | 'cricket' | 'basketball' | 'f1' | 'hockey';
 
 export interface StadiumConfig {
   name: string;
   /** Default 'football'. */
   sport?: Sport;
+  /**
+   * Mock ticketing for this venue. Omitted: euros at the default category prices (the committed
+   * public/data files depend on that default, so leave it out of the default config).
+   */
+  ticketing?: TicketingConfig;
   pitch: { length: number; width: number; runoffSide: number; runoffEnd: number };
   bowl: {
     /** Corner radius of the front-row line; larger = rounder bowl. */
@@ -445,6 +450,16 @@ export interface StadiumData {
   sections: Section[];
   /** Team colours for the crowd. Omitted: a generic mix. */
   crowd?: CrowdColours;
+}
+
+/** Currency and price level of a venue's mock tickets. */
+export interface TicketingConfig {
+  /** ISO 4217 code, e.g. 'INR'. */
+  currency: string;
+  /** Multiplies the default category prices (rounded to `step`). */
+  priceScale: number;
+  /** Prices are rounded to multiples of this. Default 5. */
+  step?: number;
 }
 
 /* ---------- tickets.json ---------- */

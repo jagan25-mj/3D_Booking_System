@@ -1,7 +1,8 @@
 import { bowlPieces, PIECE_SIDES, pointOnPiece } from './bowlPath';
 import type { StadiumData } from './types';
 
-export type FacilityKind = 'gate' | 'exit' | 'washroom' | 'parking';
+/** The last four are added by the City Explorer for its venues (demo layout), never worked out here. */
+export type FacilityKind = 'gate' | 'exit' | 'washroom' | 'parking' | 'food' | 'firstaid' | 'accessible' | 'vip';
 
 /** Something a fan needs to find: an entrance gate, an exit tunnel, washrooms or a car park. */
 export interface Facility {
@@ -15,6 +16,8 @@ export interface Facility {
   size?: [number, number];
   /** Car parks and exits: the gate they lead to. */
   gate?: string;
+  /** Marker colour override, e.g. a food court's price band. */
+  tone?: string;
 }
 
 /** Width of the paved apron round the outer walls when the data doesn't give one. */

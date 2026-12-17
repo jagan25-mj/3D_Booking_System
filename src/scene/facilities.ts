@@ -3,14 +3,43 @@ import type { Facility, FacilityKind } from '../data/facilities';
 
 /** Marker colour and short label for each kind of facility. */
 /** Marker height as a fraction of the screen. */
-const HEIGHT: Record<FacilityKind, number> = { gate: 0.034, exit: 0.024, washroom: 0.026, parking: 0.036 };
+const HEIGHT: Record<FacilityKind, number> = { gate: 0.034, exit: 0.024, washroom: 0.026, parking: 0.036, food: 0.028, firstaid: 0.026, accessible: 0.028, vip: 0.028 };
 
 const STYLE: Record<FacilityKind, { bg: string; icon: string }> = {
   gate: { bg: '#15803d', icon: '⇥' },
   exit: { bg: '#16a34a', icon: '↗' },
   washroom: { bg: '#2563eb', icon: 'WC' },
   parking: { bg: '#1d4ed8', icon: 'P' },
+  food: { bg: '#b45309', icon: '' },
+  firstaid: { bg: '#b91c1c', icon: '+' },
+  accessible: { bg: '#0e7490', icon: '♿' },
+  vip: { bg: '#a16207', icon: '♛' },
 };
+
+/** Fork and spoon, drawn with strokes so it looks the same on every device (no emoji font). */
+function drawForkSpoon(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
+  ctx.save();
+  ctx.strokeStyle = '#ffffff';
+  ctx.fillStyle = '#ffffff';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (const dx of [-16, -10, -4]) {
+    ctx.moveTo(cx + dx, cy - 22);
+    ctx.lineTo(cx + dx, cy - 8);
+  }
+  ctx.moveTo(cx - 16, cy - 8);
+  ctx.quadraticCurveTo(cx - 10, cy - 2, cx - 4, cy - 8);
+  ctx.moveTo(cx - 10, cy - 4);
+  ctx.lineTo(cx - 10, cy + 22);
+  ctx.moveTo(cx + 12, cy - 2);
+  ctx.lineTo(cx + 12, cy + 22);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(cx + 12, cy - 12, 6, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
 
 /** Marker label: "Gate C", "Exit 4", "WC", "P2". */
 function markerText(f: Facility): string {
@@ -20,7 +49,7 @@ function markerText(f: Facility): string {
 }
 
 function markerTexture(f: Facility): { tex: THREE.CanvasTexture; aspect: number } {
-  const s = STYLE[f.kind];
+  const s = { ...STYLE[f.kind], ...(f.tone ? { bg: f.tone } : {}) };
   const text = markerText(f);
   const c = document.createElement('canvas');
   const ctx = c.getContext('2d')!;
@@ -40,7 +69,8 @@ function markerTexture(f: Facility): { tex: THREE.CanvasTexture; aspect: number 
   ctx.stroke();
   ctx.fillStyle = '#ffffff';
   ctx.textBaseline = 'middle';
-  if (iconW) {
+  if (f.kind === 'food') drawForkSpoon(ctx, 22 + iconW / 2 - 6, 38);
+  else if (iconW) {
     ctx.font = f.kind === 'washroom' ? 'bold 30px system-ui, sans-serif' : 'bold 46px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(s.icon, 22 + iconW / 2 - 6, 40);
@@ -94,6 +124,7 @@ export class FacilityLayer {
   private readonly markers = new Map<Facility, THREE.Sprite>();
   private focus: Set<Facility> | null = null;
   private shown = true;
+  private kinds: Set<FacilityKind> | null = null;
 
   constructor(readonly list: readonly Facility[]) {
     this.group.name = 'facilities';
@@ -128,6 +159,12 @@ export class FacilityLayer {
     this.update();
   }
 
+  /** Only these kinds are marked (null: every kind). */
+  setKinds(kinds: FacilityKind[] | null): void {
+    this.kinds = kinds ? new Set(kinds) : null;
+    this.update();
+  }
+
   setShown(shown: boolean): void {
     this.shown = shown;
     this.update();
@@ -135,7 +172,7 @@ export class FacilityLayer {
 
   private update(): void {
     for (const [f, s] of this.markers) {
-      s.visible = this.shown && (!this.focus || this.focus.has(f));
+      s.visible = this.shown && (!this.focus || this.focus.has(f)) && (!this.kinds || this.kinds.has(f.kind));
       const big = this.focus?.has(f) ? 1.4 : 1;
       const h = HEIGHT[f.kind] * big;
       const aspect = (s.material.map!.image as HTMLCanvasElement).width / 76;

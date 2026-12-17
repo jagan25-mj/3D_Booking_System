@@ -38,7 +38,7 @@ function generate(name: string, quiet = false): DataFiles {
   }
   const stadium = generateStadium(config);
   const seats = stadium.sections.reduce((n, s) => n + s.rows.reduce((m, r) => m + r.seats.length, 0), 0);
-  const tickets = generateTickets(stadium);
+  const tickets = generateTickets(stadium, 2026, config.ticketing);
   const sold = Object.values(tickets.sold).reduce((n, l) => n + l.length, 0);
   if (!quiet) console.log(`${name}: ${stadium.sections.length} sections, ${seats} seats, ${sold} sold (${Math.round((sold / seats) * 100)}%)`);
   return { 'stadium.json': JSON.stringify(stadium), 'tickets.json': JSON.stringify(tickets) };
