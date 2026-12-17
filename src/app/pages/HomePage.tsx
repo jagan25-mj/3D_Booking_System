@@ -1,5 +1,7 @@
 import { motion } from 'framer-motion';
-import { lazy, Suspense, useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
+import { ErrorBoundary } from '../components/ErrorBoundary';
+import { hasWebGL, lazyPage } from '../lib/lazyPage';
 import { Link } from 'react-router';
 import { MatchCard } from '../components/MatchCard';
 import { PlayerCard } from '../components/PlayerCard';
@@ -13,7 +15,7 @@ import { fixturesAtFeatured, matchesAround } from '../lib/matches';
 import { hasLiveScores } from '../lib/sportsdb';
 import { useAsync } from '../lib/useAsync';
 
-const HeroScene = lazy(() => import('../components/HeroScene'));
+const HeroScene = lazyPage(() => import('../components/HeroScene'));
 
 const FLASHES = Array.from({ length: 40 }, (_, i) => ({
   left: `${(i * 37) % 100}%`,
@@ -22,6 +24,8 @@ const FLASHES = Array.from({ length: 40 }, (_, i) => ({
 }));
 
 function Hero() {
+  // Only start the 3D scene where WebGL works and the scene is shown (it is hidden below lg).
+  const webgl = useMemo(() => hasWebGL() && matchMedia('(min-width: 1024px)').matches, []);
   const countries = new Set(STADIUMS.map((s) => s.country)).size;
   return (
     <section className="relative isolate flex min-h-[100svh] items-center overflow-hidden">
@@ -34,9 +38,13 @@ function Hero() {
         <span key={i} className="crowd-flash -z-10" style={{ left: f.left, top: f.top, animationDelay: f.delay }} />
       ))}
       <div className="pointer-events-none absolute inset-y-0 right-0 -z-10 hidden w-[58%] opacity-90 lg:block">
-        <Suspense fallback={null}>
-          <HeroScene />
-        </Suspense>
+        {webgl && (
+          <ErrorBoundary fallback={null}>
+            <Suspense fallback={null}>
+              <HeroScene />
+            </Suspense>
+          </ErrorBoundary>
+        )}
         <div className="absolute inset-0 bg-gradient-to-r from-night via-transparent to-transparent" />
       </div>
 

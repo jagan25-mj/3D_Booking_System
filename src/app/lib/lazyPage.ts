@@ -29,14 +29,22 @@ export function lazyPage<T extends ComponentType<object>>(load: () => Promise<{ 
   );
 }
 
-/** True when this browser can create a WebGL context (it may be off, blocked or unsupported). */
+/**
+ * True when this browser can create a hardware-accelerated WebGL context. WebGL may be off, blocked
+ * or unsupported, and where it only runs in software (no GPU, remote desktops, some VMs) a full 3D
+ * scene can freeze or crash the whole tab, so we treat that as "no WebGL" too.
+ */
 export function hasWebGL(): boolean {
   try {
     const c = document.createElement('canvas');
-    const gl = c.getContext('webgl2') || c.getContext('webgl');
+    const opts = { failIfMajorPerformanceCaveat: true };
+    const gl = (c.getContext('webgl2', opts) || c.getContext('webgl', opts)) as WebGLRenderingContext | null;
     if (!gl) return false;
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    const software = /swiftshader|llvmpipe|softpipe|software|basic render driver/i.test(renderer);
     (gl as WebGLRenderingContext).getExtension('WEBGL_lose_context')?.loseContext();
-    return true;
+    return !software;
   } catch {
     return false;
   }
