@@ -1,6 +1,13 @@
 # Stadium Seat View
 
-An interactive 3D soccer stadium where fans can preview the view from any seat before buying a ticket.
+An interactive 3D soccer stadium where fans can preview the view from any seat before buying a ticket, inside a global stadium discovery site.
+
+**Two pages:**
+
+- `/` — the stadium discovery site (React, React Router, Tailwind, Framer Motion, React Three Fiber, Leaflet): 45 real stadiums in 13 sports on a world map with filters and near-me search, stadium profiles with real fixtures and results, a route planner from your town with nearby transport and hotels, weather, local time and currency, players, and a world stadium-food guide. Code in `src/app/`; see [docs/UPGRADE_PLAN.md](docs/UPGRADE_PLAN.md) for the audit, data sources and roadmap.
+- `/stadium-3d.html?venue=<id>` — the original 3D seat-view and booking engine described below, unchanged.
+
+Optional: `VITE_SPORTSDB_KEY` (a TheSportsDB premium key) switches on real-time live scores. Everything else uses keyless open data.
 
 - Procedural three-tier bowl: 120 sections (101–140, 201–240, 301–340), 54,244 seats, cantilevered roof
 - Rows are raked from a sightline target, so every seat sees the near touchline over the heads in front
