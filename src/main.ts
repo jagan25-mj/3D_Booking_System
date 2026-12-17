@@ -39,6 +39,7 @@ import { mountCheckout } from './ui/checkout';
 import { findVipBoxes, sellBox, VipBoxes } from './data/vipBoxes';
 import { buildVipBoxes } from './scene/vipBoxes';
 import { Tooltip } from './ui/tooltip';
+import { connectExplorer, explorerVenue, isEmbedded, withExplorerFacilities } from './explorer/bridge3d';
 
 const VIP_GOLD = new THREE.Color('#d4af37');
 const VIP_TAKEN = new THREE.Color('#5e5232');
@@ -111,6 +112,15 @@ function connectHash(store: AppStore, stadium: Stadium): string | null {
   return decodeURIComponent(location.hash.slice(1)) || null;
 }
 
+/** The City Explorer's "Reduce 3D effects" switch, shared through localStorage. */
+function reduce3dPref(): boolean {
+  try {
+    return !!(JSON.parse(localStorage.getItem('blr-explorer-prefs') ?? '{}') as { reduce3d?: boolean }).reduce3d;
+  } catch {
+    return false;
+  }
+}
+
 async function boot(): Promise<void> {
   void mountVenuePicker(el('venue-picker'));
   await step('Loading seat map…');
@@ -142,7 +152,9 @@ async function boot(): Promise<void> {
   if (surroundings) ctx.scene.add(surroundings);
   const vipBoxes = buildVipBoxes(stadium, vip.boxes);
   ctx.scene.add(vipBoxes);
-  const facilityList = findFacilities(stadium.data);
+  // Bengaluru venues from the City Explorer add their demo-layout facilities (food, first aid...).
+  const cityVenue = explorerVenue();
+  const facilityList = cityVenue ? withExplorerFacilities(cityVenue, stadium, tickets, findFacilities(stadium.data)) : findFacilities(stadium.data);
   const facilities = new FacilityLayer(facilityList);
   ctx.scene.add(facilities.group);
   // Everything built that the free camera must stay out of (seats and crowd sit within the margin).
@@ -224,6 +236,7 @@ async function boot(): Promise<void> {
     },
   });
   attachKeyboard(store, actions);
+  if (cityVenue) connectExplorer({ venue: cityVenue, model: stadium, store, actions, camera: cameraController, setKinds: (k) => facilities.setKinds(k) });
 
   const fps = new FpsMeter();
   const seatCount = document.createElement('span');
@@ -241,7 +254,7 @@ async function boot(): Promise<void> {
   // Fly in from afar, unless a seat link opens a view straight away, motion is turned down, or a
   // test is driving the browser (smoke tests start from the overview).
   const params = new URLSearchParams(location.search);
-  const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.webdriver || params.get('intro') === '0';
+  const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.webdriver || params.get('intro') === '0' || isEmbedded() || reduce3dPref();
   if (!linkedSeat && !quiet) {
     cameraController.playIntro();
     const title = mountIntro(el('stage-overlay'), stadium.data.name, () => cameraController.skipIntro());
@@ -254,7 +267,8 @@ async function boot(): Promise<void> {
 
   const timer = new THREE.Timer();
   let last = performance.now();
-  ctx.renderer.setAnimationLoop((now) => {
+  if (reduce3dPref()) store.set({ quality: 'low' });
+  const frame = (now: number) => {
     const dt = Math.min(0.1, (now - last) / 1000);
     timer.update(now);
     last = now;
@@ -277,6 +291,15 @@ async function boot(): Promise<void> {
       : resolution.scale < 0.99
         ? `${Math.round(resolution.scale * 100)}% res`
         : '';
+  };
+  ctx.renderer.setAnimationLoop(frame);
+  // Stop drawing while the tab is hidden; pick up without a time jump when it comes back.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) ctx.renderer.setAnimationLoop(null);
+    else {
+      last = performance.now();
+      ctx.renderer.setAnimationLoop(frame);
+    }
   });
   // Once the first frames are up, get the other time of day's materials compiling.
   const whenIdle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 1000));

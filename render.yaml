@@ -1,0 +1,13 @@
+# Optional: run the app as a Node web service so server-side auth is used.
+# (As a static site it still works, with browser-only demo auth.)
+services:
+  - type: web
+    name: threed-booking-system
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: node server/index.mjs
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

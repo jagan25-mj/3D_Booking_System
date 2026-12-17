@@ -10,7 +10,7 @@ const MARGIN = 4;
 const UP: V3 = [0, 1, 0];
 
 /** Mowing stripes plus fine mottling, drawn once to a canvas. */
-function grassTexture(length: number, width: number, maxAnisotropy: number): THREE.CanvasTexture {
+function grassTexture(length: number, width: number, maxAnisotropy: number, turf: readonly [string, string, string] = ['#2f6f31', '#3f9140', '#357f37']): THREE.CanvasTexture {
   const totalL = length + MARGIN * 2;
   const totalW = width + MARGIN * 2;
   const canvas = document.createElement('canvas');
@@ -19,13 +19,13 @@ function grassTexture(length: number, width: number, maxAnisotropy: number): THR
   const ctx = canvas.getContext('2d')!;
   const px = canvas.width / totalL;
 
-  ctx.fillStyle = '#2f6f31';
+  ctx.fillStyle = turf[0];
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   const stripes = 18;
   const stripeW = length / stripes;
   for (let i = 0; i < stripes; i++) {
-    ctx.fillStyle = i % 2 === 0 ? '#3f9140' : '#357f37';
+    ctx.fillStyle = i % 2 === 0 ? turf[1] : turf[2];
     ctx.fillRect((MARGIN + i * stripeW) * px, MARGIN * px, stripeW * px + 1, width * px);
   }
 
@@ -43,7 +43,7 @@ function grassTexture(length: number, width: number, maxAnisotropy: number): THR
   return tex;
 }
 
-function markings(length: number, width: number): THREE.BufferGeometry {
+function markings(length: number, width: number, hockey = false): THREE.BufferGeometry {
   const qb = new QuadBuilder();
   const y = 0.02;
   const hl = length / 2;
@@ -76,6 +76,22 @@ function markings(length: number, width: number): THREE.BufferGeometry {
   alongZ(-hl, -hw, hw);
   alongZ(hl, -hw, hw);
   alongZ(0, -hw, hw);
+  if (hockey) {
+    // FIH field: 23 m lines, shooting circles of 14.63 m round each post joined by a 3.66 m
+    // straight, penalty spot 6.475 m out. Proportions only; not a surveyed venue layout.
+    const post = 3.66 / 2;
+    const R = 14.63;
+    for (const s of [-1, 1]) {
+      const gx = s * hl;
+      alongZ(gx - s * 22.9, -hw, hw);
+      alongZ(gx - s * R, -post, post);
+      const inward = s > 0 ? Math.PI : 0;
+      circle(gx, -post, R, inward + (s > 0 ? 0 : -Math.PI / 2), inward + (s > 0 ? Math.PI / 2 : 0));
+      circle(gx, post, R, inward + (s > 0 ? -Math.PI / 2 : 0), inward + (s > 0 ? 0 : Math.PI / 2));
+      spot(gx - s * 6.475, 0);
+    }
+    return qb.build();
+  }
   circle(0, 0, 9.15);
   spot(0, 0);
 
@@ -101,13 +117,13 @@ function markings(length: number, width: number): THREE.BufferGeometry {
   return qb.build();
 }
 
-function goal(side: number, halfLength: number): THREE.Group {
+function goal(side: number, halfLength: number, hockey = false): THREE.Group {
   const g = new THREE.Group();
   const post = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
   const x = side * halfLength;
-  const W = 7.32 / 2;
-  const H = 2.44;
-  const R = 0.06;
+  const W = (hockey ? 3.66 : 7.32) / 2;
+  const H = hockey ? 2.14 : 2.44;
+  const R = hockey ? 0.04 : 0.06;
 
   for (const z of [-W, W]) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 10), post);
@@ -268,7 +284,8 @@ function surround(shape: BowlShape | null, length: number, width: number): THREE
 }
 
 export function buildPitch(data: StadiumData, maxAnisotropy: number): THREE.Group {
-  if (data.sport && data.sport !== 'football' && data.shell) return buildSurface(data, maxAnisotropy);
+  const hockey = data.sport === 'hockey';
+  if (data.sport && data.sport !== 'football' && !hockey && data.shell) return buildSurface(data, maxAnisotropy);
   const { length, width } = data.pitch;
   const group = new THREE.Group();
   group.name = 'pitch';
@@ -277,7 +294,7 @@ export function buildPitch(data: StadiumData, maxAnisotropy: number): THREE.Grou
 
   const grass = new THREE.Mesh(
     new THREE.PlaneGeometry(length + MARGIN * 2, width + MARGIN * 2),
-    new THREE.MeshStandardMaterial({ map: grassTexture(length, width, maxAnisotropy), roughness: 1 }),
+    new THREE.MeshStandardMaterial({ map: grassTexture(length, width, maxAnisotropy, hockey ? ['#1b4f8f', '#2160a8', '#1d579b'] : undefined), roughness: 1 }),
   );
   grass.rotation.x = -Math.PI / 2;
   grass.position.y = 0.01;
@@ -286,7 +303,7 @@ export function buildPitch(data: StadiumData, maxAnisotropy: number): THREE.Grou
   group.add(grass);
 
   const lines = new THREE.Mesh(
-    markings(length, width),
+    markings(length, width, hockey),
     new THREE.MeshStandardMaterial({
       color: 0xffffff,
       roughness: 0.9,
@@ -299,6 +316,6 @@ export function buildPitch(data: StadiumData, maxAnisotropy: number): THREE.Grou
   lines.name = 'markings';
   group.add(lines);
 
-  group.add(goal(-1, length / 2), goal(1, length / 2), adBoards(length, width, boardGaps(data.shell)));
+  group.add(goal(-1, length / 2, hockey), goal(1, length / 2, hockey), adBoards(length, width, boardGaps(data.shell)));
   return group;
 }

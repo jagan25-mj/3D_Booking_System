@@ -1,5 +1,5 @@
 import { seatKey } from './seatId.ts';
-import type { CategoryId, PriceCategory, PriceRuns, Section, StadiumData, TicketData } from './types.ts';
+import type { CategoryId, PriceCategory, PriceRuns, Section, StadiumData, TicketData, TicketingConfig } from './types.ts';
 
 /** Okabe-Ito colours (colour-blind safe); each also has a letter and a pattern in the UI. */
 export const DEFAULT_CATEGORIES: PriceCategory[] = [
@@ -37,7 +37,7 @@ function hashString(s: string): number {
  * tier is cheaper) and by position (sideline seats near halfway cost more than those near the
  * corner flags; end seats behind the goal a little more than those towards the corners).
  */
-function sectionPrices(s: Section, tierRows: number, base: number, isBack: boolean, pitch: StadiumData['pitch']): PriceRuns {
+function sectionPrices(s: Section, tierRows: number, base: number, isBack: boolean, pitch: StadiumData['pitch'], step = 5): PriceRuns {
   const offset = s.rowOffset ?? 0;
   return s.rows.map((row, k) => {
     // Position within the whole tier, so a band of blocks further back doesn't start cheap.
@@ -51,7 +51,7 @@ function sectionPrices(s: Section, tierRows: number, base: number, isBack: boole
           : s.zone === 'end'
             ? 1 + 0.04 * (1 - 2 * Math.min(1, Math.abs(t[3]) / (pitch.width / 2)))
             : 0.96;
-      const price = Math.max(5, Math.round((base * byRow * along) / 5) * 5);
+      const price = Math.max(step, Math.round((base * byRow * along) / step) * step);
       const last = runs[runs.length - 1];
       if (last && last[0] === price) last[1]++;
       else runs.push([price, 1]);
@@ -61,7 +61,11 @@ function sectionPrices(s: Section, tierRows: number, base: number, isBack: boole
 }
 
 /** Mock ticketing: deterministic for a given stadium and seed. */
-export function generateTickets(stadium: StadiumData, seed = 2026): TicketData {
+export function generateTickets(stadium: StadiumData, seed = 2026, ticketing?: TicketingConfig): TicketData {
+  const step = ticketing?.step ?? 5;
+  const categories: PriceCategory[] = ticketing
+    ? DEFAULT_CATEGORIES.map((c) => ({ ...c, price: Math.round((c.price * ticketing.priceScale) / step) * step }))
+    : DEFAULT_CATEGORIES;
   // Pricing goes by a tier's position, not its number: front, back (if more than one) or in between.
   const tierIds = [...new Set(stadium.sections.map((s) => s.tier))].sort((a, b) => a - b);
   const front = tierIds[0];
@@ -95,7 +99,7 @@ export function generateTickets(stadium: StadiumData, seed = 2026): TicketData {
     if (s.zone === 'sideline') category = isBack ? (central ? 'B' : 'C') : central ? 'A' : 'B';
     else if (s.zone === 'corner') category = isBack ? 'D' : 'C';
     else category = isMiddle ? 'C' : 'D';
-    sections[s.id] = { category, prices: sectionPrices(s, tierRows.get(`${s.tier}${s.side}`)!, DEFAULT_CATEGORIES.find((c) => c.id === category)!.price, isBack, stadium.pitch) };
+    sections[s.id] = { category, prices: sectionPrices(s, tierRows.get(`${s.tier}${s.side}`)!, categories.find((c) => c.id === category)!.price, isBack, stadium.pitch, step) };
 
     // Two-state Markov chain whose long-run sold share equals p.
     const p = SOLD_SHARE[category];
@@ -112,5 +116,5 @@ export function generateTickets(stadium: StadiumData, seed = 2026): TicketData {
     sold[s.id] = list;
   });
 
-  return { version: 1, currency: 'EUR', categories: DEFAULT_CATEGORIES, sections, sold };
+  return { version: 1, currency: ticketing?.currency ?? 'EUR', categories, sections, sold };
 }

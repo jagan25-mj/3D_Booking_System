@@ -5,6 +5,7 @@ import { basketballArena } from './sports/basketball.ts';
 import { cricketGround } from './sports/cricket.ts';
 import { f1Grandstand } from './sports/f1.ts';
 import { stJamesPark } from './venues/stJamesPark.ts';
+import { blrChinnaswamy, blrFootballStadium, blrHockeyStadium, blrKanteerava } from './venues/bengaluru.ts';
 
 /** Configs the data plugin can build, chosen with STADIUM_CONFIG=<name>. Add real venues here. */
 export const stadiumConfigs: Record<string, StadiumConfig> = {
@@ -14,4 +15,8 @@ export const stadiumConfigs: Record<string, StadiumConfig> = {
   cricket: cricketGround,
   basketball: basketballArena,
   f1: f1Grandstand,
+  'blr-chinnaswamy': blrChinnaswamy,
+  'blr-kanteerava': blrKanteerava,
+  'blr-football-stadium': blrFootballStadium,
+  'blr-hockey-stadium': blrHockeyStadium,
 };

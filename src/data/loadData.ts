@@ -213,14 +213,15 @@ function validate(data: unknown): asserts data is StadiumData {
   }
 }
 
-async function fetchJson(path: string): Promise<unknown> {
-  const res = await fetch(dataUrl(path));
+async function fetchJson(path: string, venue?: string): Promise<unknown> {
+  const res = await fetch(venue ? dataUrl(path, venue) : dataUrl(path));
   if (!res.ok) throw new Error(`Could not load ${path} (HTTP ${res.status})`);
   return res.json();
 }
 
-export async function loadStadium(): Promise<Stadium> {
-  const data = upgrade(await fetchJson('stadium.json'));
+/** Loads the venue in the address, or `venue` (a config name) when given. */
+export async function loadStadium(venue?: string): Promise<Stadium> {
+  const data = upgrade(await fetchJson('stadium.json', venue));
   validate(data);
   return new Stadium(data);
 }

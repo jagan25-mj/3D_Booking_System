@@ -187,8 +187,8 @@ function validate(data: unknown): asserts data is TicketData {
   }
 }
 
-export async function loadTickets(stadium: Stadium): Promise<Tickets> {
-  const res = await fetch(dataUrl('tickets.json'));
+export async function loadTickets(stadium: Stadium, venue?: string): Promise<Tickets> {
+  const res = await fetch(venue ? dataUrl('tickets.json', venue) : dataUrl('tickets.json'));
   if (!res.ok) throw new Error(`Could not load data/tickets.json (HTTP ${res.status})`);
   const data: unknown = await res.json();
   validate(data);

@@ -56,6 +56,10 @@ const BY_SPORT: Record<Sport, { special: MenuItem; times: string[] }> = {
     special: { id: 'panini', name: 'Pit-stop panini', note: 'Ham and cheese or mozzarella and tomato', price: 8, group: 'Food' },
     times: ['As soon as possible', 'Before the race', 'After the race'],
   },
+  hockey: {
+    special: { id: 'vada-pav', name: 'Vada pav', note: 'Two, with green chutney', price: 5, group: 'Food' },
+    times: ['As soon as possible', 'Before the push-back', 'Half-time'],
+  },
 };
 
 export function menuFor(sport: Sport): MenuItem[] {
