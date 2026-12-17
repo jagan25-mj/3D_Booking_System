@@ -5,3 +5,4 @@ dist/
 public/data/*.tmp
 test-results/
 playwright-report/
+server/.data/
