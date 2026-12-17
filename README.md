@@ -1,5 +1,7 @@
 # Stadium Seat View
 
+> **New: City Explorer for Bengaluru.** `/` now opens a stadium-discovery and booking flow for four Bengaluru venues (2D-first, 3D on demand, demo payments, sign-in). The 3D viewer below is unchanged and still reached with `?venue=…`, seat links or `?explorer=0`. See [docs/BENGALURU_EXPLORER.md](docs/BENGALURU_EXPLORER.md) for what is real, what is synthetic, and what to verify before production.
+
 An interactive 3D soccer stadium where fans can preview the view from any seat before buying a ticket.
 
 - Procedural three-tier bowl: 120 sections (101–140, 201–240, 301–340), 54,244 seats, cantilevered roof

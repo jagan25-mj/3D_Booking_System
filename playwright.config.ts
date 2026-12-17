@@ -8,8 +8,8 @@ import { defineConfig, devices } from '@playwright/test';
  * written over the committed `public/data`.
  */
 export const VENUES = {
-  default: 'http://localhost:5180/',
-  'st-james-park': 'http://localhost:5181/',
+  default: 'http://localhost:5180/?explorer=0',
+  'st-james-park': 'http://localhost:5181/?explorer=0',
 } as const;
 
 // Node's `process`, without pulling @types/node into the app's type check.

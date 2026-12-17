@@ -1404,3 +1404,31 @@ input[type='range'] {
   color: #0b1210;
   border-color: var(--accent);
 }
+
+/* City Explorer: the 3D viewer embedded in the explorer's pages shows only the stage. */
+body.is-embed #app {
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'stage';
+}
+body.is-embed .topbar,
+body.is-embed .panel {
+  display: none !important;
+}
+.explorer-back {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.explorer-back a {
+  color: var(--accent);
+  font-weight: 600;
+}
+.demo-chip {
+  font-size: 0.8rem;
+  color: #c4b5fd;
+  border: 1px solid rgba(167, 139, 250, 0.5);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
