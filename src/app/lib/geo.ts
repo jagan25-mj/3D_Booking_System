@@ -112,6 +112,12 @@ function kindOf(t: Record<string, string>): PoiKind | null {
   return null;
 }
 
+const OVERPASS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
+
 /** Transport, hotels, food and emergency services around a venue (2.5 km; airports 60 km). */
 export async function nearby(p: LatLng): Promise<Poi[]> {
   const a = `${p.lat},${p.lng}`;
@@ -123,10 +129,23 @@ export async function nearby(p: LatLng): Promise<Poi[]> {
     nwr["tourism"="hotel"](around:2000,${a});
     nwr["amenity"~"^(restaurant|fast_food|food_court)$"]["name"](around:1000,${a});
   );out center tags 400;`;
-  const r = await fetchJson<{ elements: Array<{ id: number; type: string; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }> }>(
-    'https://overpass-api.de/api/interpreter',
-    { ttlMs: 24 * 3600_000, timeoutMs: 30_000, init: { method: 'POST', body: `data=${encodeURIComponent(q)}`, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } } },
-  );
+  type Resp = { elements: Array<{ id: number; type: string; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }> };
+  let r: Resp | null = null;
+  let lastError: unknown;
+  // The public Overpass servers are often overloaded: try each in turn.
+  for (const server of OVERPASS) {
+    try {
+      r = await fetchJson<Resp>(server, {
+        ttlMs: 24 * 3600_000,
+        timeoutMs: 25_000,
+        init: { method: 'POST', body: `data=${encodeURIComponent(q)}`, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },
+      });
+      if (Array.isArray(r.elements)) break;
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  if (!r?.elements) throw lastError instanceof Error ? lastError : new Error('Place search unavailable');
   const out: Poi[] = [];
   for (const e of r.elements) {
     const t = e.tags ?? {};

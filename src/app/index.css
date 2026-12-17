@@ -83,7 +83,10 @@ body {
   .floodlight, .crowd-flash { animation: none; }
 }
 
-/* Leaflet in the dark theme. */
+/* Leaflet in the dark theme: OSM tiles inverted to a night map. */
+.dark-tiles {
+  filter: invert(1) hue-rotate(200deg) brightness(0.85) contrast(0.9) saturate(0.6);
+}
 .leaflet-container {
   background: #0b1020;
   font-family: var(--font-sans);

@@ -22,7 +22,7 @@ What it did not have: any homepage or discovery, real venues or places, maps, li
 | Brief section | Before | After this upgrade | Still to do |
 |---|---|---|---|
 | 1. Premium homepage | none | Cinematic hero (real stadium photo, live React Three Fiber stadium with floodlights switching on, floating balls, crowd flashes, sweeping lights), 13-sport strip, live/upcoming/results, trending stadiums, events at famous venues, popular players, how-it-works | Licensed hero video; reviews section (needs Phase 6 backend) |
-| 2. Global map + routes | none | Leaflet + OpenStreetMap (dark CARTO tiles) world map, 45 real stadiums, filters (continent, country, city, sport, capacity, fixtures), search plus worldwide OpenStreetMap search, near-me with permission, info card. Route planner from your location or any typed town: drive / cycle / walk via OSRM, distance and time, route on the map, flight estimate for intercontinental trips, public transport and directions in Google Maps. Nearby airports, rail, metro, bus, taxi, parking, hotels, restaurants, hospitals, police (Overpass) | Transit times in-app (needs a paid transit API) |
+| 2. Global map + routes | none | Leaflet + OpenStreetMap world map, 45 real stadiums, filters (continent, country, city, sport, capacity, fixtures), search plus worldwide OpenStreetMap search, near-me with permission, info card. Route planner from your location or any typed town: drive / cycle / walk via OSRM, distance and time, route on the map, flight estimate for intercontinental trips, public transport and directions in Google Maps. Nearby airports, rail, metro, bus, taxi, parking, hotels, restaurants, hospitals, police (Overpass) | Transit times in-app (needs a paid transit API) |
 | 3. Multi-sport discovery | 6 generic venues | 13 sports, 45 real venues on 6 continents; facts (coordinates, capacity, opening year, address) from Wikidata; photos and descriptions from Wikipedia | Seating charts, ticket prices, accessibility and F&B per real venue (needs venue data or admin entry) |
 | 4. 3D stadium + seats | strong | Every stadium opens the 3D engine (its own model for St James' Park, the closest sport model for the rest) | R3F port of the engine, seat-colour states for reserved, booking cart for several seats, confirmation animation, real seat maps per venue |
 | 5. Live matches | none | Real fixtures and results from TheSportsDB (status: live/upcoming/completed/postponed), match pages with teams, venue, official highlight video, "updated at" stamp and honest fallbacks. Real-time scores switch on with `VITE_SPORTSDB_KEY` (premium) | Premium key (or API-Football) for in-play scores; match statistics |
@@ -43,7 +43,7 @@ What it did not have: any homepage or discovery, real venues or places, maps, li
 | Venue facts | Wikidata (queried once, stored in `src/app/data/stadiums.ts`) | Cited in the file |
 | Photos, summaries | Wikipedia REST API | Freely licensed; every photo links to its article for author and licence |
 | Fixtures, results, teams, players | TheSportsDB v1 (free key) | Set `VITE_SPORTSDB_KEY` for the premium v2 live scores |
-| Map tiles | CARTO dark basemap on OpenStreetMap | Attribution shown |
+| Map tiles | OpenStreetMap standard tiles, darkened in CSS (`VITE_MAP_TILES` swaps provider) | Attribution shown |
 | Routes | OSRM servers run by FOSSGIS (routing.openstreetmap.de) | Car, bike, foot; fair-use |
 | Geocoding | Nominatim | 1 request per search, on submit only |
 | Nearby places | Overpass API | Cached per stadium for 24 h |
