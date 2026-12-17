@@ -29,8 +29,12 @@ function guessCurrency(): string {
 export function PrefsProvider({ children }: { children: ReactNode }) {
   const [currency, setCurrency] = useState<string>(() => load('pref:currency', guessCurrency()));
   const [saved, setSaved] = useState<string[]>(() => load('pref:saved', []));
-  useEffect(() => localStorage.setItem('pref:currency', JSON.stringify(currency)), [currency]);
-  useEffect(() => localStorage.setItem('pref:saved', JSON.stringify(saved)), [saved]);
+  useEffect(() => {
+    localStorage.setItem('pref:currency', JSON.stringify(currency));
+  }, [currency]);
+  useEffect(() => {
+    localStorage.setItem('pref:saved', JSON.stringify(saved));
+  }, [saved]);
   const value: Prefs = {
     currency,
     setCurrency,

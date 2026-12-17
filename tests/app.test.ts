@@ -69,3 +69,12 @@ describe('distance', () => {
     expect(haversineKm(w, m)).toBeLessThan(17_000);
   });
 });
+
+describe('effects', () => {
+  it('never return a value from a one-line effect (scrollTo now returns a Promise and crashed the site)', () => {
+    const files = import.meta.glob('../src/app/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    expect(Object.keys(files).length).toBeGreaterThan(20);
+    const bad = Object.entries(files).filter(([, src]) => /useEffect\(\(\) => [^{\s]/.test(src)).map(([f]) => f);
+    expect(bad).toEqual([]);
+  });
+});

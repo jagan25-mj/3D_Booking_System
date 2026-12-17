@@ -1,6 +1,6 @@
 import { Float, Sparkles } from '@react-three/drei';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 
 /*
@@ -78,7 +78,7 @@ function Ball({ map, position, size, speed }: { map: THREE.Texture; position: [n
   return (
     <Float speed={1.4} rotationIntensity={0.4} floatIntensity={1.6}>
       <mesh ref={ref} position={position} castShadow>
-        <sphereGeometry args={[size, 48, 48]} />
+        <sphereGeometry args={[size, 32, 32]} />
         <meshStandardMaterial map={map} roughness={0.45} metalness={0.05} />
       </mesh>
     </Float>
@@ -164,12 +164,22 @@ function Rig() {
 export default function HeroScene() {
   const tex = useBallTextures();
   const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // If the GPU drops the context (driver reset, memory pressure), remove the scene; the photo
+  // hero behind it stays.
+  const [lost, setLost] = useState(false);
+  if (lost) return null;
   return (
     <Canvas
-      dpr={[1, 1.5]}
+      dpr={1}
+      onCreated={({ gl }) => {
+        gl.domElement.addEventListener('webglcontextlost', (e) => {
+          e.preventDefault();
+          setLost(true);
+        });
+      }}
       camera={{ position: [0, 9, 22], fov: 45 }}
       frameloop={reduced ? 'demand' : 'always'}
-      gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+      gl={{ antialias: false, alpha: true, powerPreference: 'default' }}
       aria-hidden
     >
       <fog attach="fog" args={['#05070d', 25, 60]} />
@@ -179,7 +189,7 @@ export default function HeroScene() {
       {[0.5, 2.1, 3.7, 5.3].map((a, i) => (
         <Floodlight key={a} angle={a} delay={0.4 + i * 0.35} />
       ))}
-      <Sparkles count={260} scale={[34, 6, 26]} position={[0, 4, 0]} size={2.2} speed={0.2} color="#ffffff" opacity={0.7} />
+      <Sparkles count={120} scale={[34, 6, 26]} position={[0, 4, 0]} size={2.2} speed={0.2} color="#ffffff" opacity={0.7} />
       <Ball map={tex.football} position={[-3, 5, 2]} size={1.1} speed={0.6} />
       <Ball map={tex.basketball} position={[3.5, 6.5, -1]} size={1.2} speed={0.4} />
       <Ball map={tex.cricket} position={[0.5, 4, 4.5]} size={0.6} speed={0.9} />
