@@ -6,13 +6,17 @@ import { sportById } from '../data/sports';
 import type { LatLng, Poi } from '../lib/geo';
 import { POI_LABEL } from '../lib/geo';
 
-/** Dark basemap from CARTO on OpenStreetMap data: works worldwide with no key. */
+/**
+ * OpenStreetMap's standard tiles (worldwide, no key), darkened with a CSS filter (.dark-tiles in
+ * index.css) to match the theme. Set VITE_MAP_TILES to a tile URL template to use another provider.
+ */
 export function DarkTiles() {
+  const custom = import.meta.env.VITE_MAP_TILES as string | undefined;
   return (
     <TileLayer
-      url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-      subdomains="abcd"
+      url={custom || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'}
+      className={custom ? undefined : 'dark-tiles'}
+      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       maxZoom={19}
     />
   );

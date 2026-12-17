@@ -21,7 +21,7 @@ export function WikiImage({
 }) {
   const s = useAsync(() => wikiSummary(title, width), [title, width]);
   return (
-    <div className={`relative overflow-hidden bg-gradient-to-br from-navy to-night ${className}`}>
+    <div className={`${/\b(absolute|fixed)\b/.test(className) ? '' : 'relative '}overflow-hidden bg-gradient-to-br from-navy to-night ${className}`}>
       {s.status === 'loading' && <div className="absolute inset-0 animate-pulse bg-white/5" />}
       {s.status === 'ok' && s.data.image && (
         <img
