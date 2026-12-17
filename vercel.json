@@ -3,5 +3,11 @@
   "framework": "vite",
   "installCommand": "npm ci --ignore-scripts",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/((?!assets/|data/|stadium-3d\\.html).*)",
+      "destination": "/index.html"
+    }
+  ]
 }
