@@ -21,10 +21,15 @@ interface RestSummary {
   content_urls?: { desktop?: { page?: string } };
 }
 
-/** Wikimedia thumbnails can be re-requested at standard widths by rewriting the size in the URL. */
+/**
+ * Wikimedia thumbnails can be re-requested at other widths by rewriting the size in the URL, but
+ * only at its standard sizes (others are refused), so round up to the next one.
+ */
+const STEPS = [120, 250, 330, 500, 960, 1280, 1920];
 function sized(src: string | undefined, width: number): string | undefined {
   if (!src) return undefined;
-  return src.replace(/\/(\d+)px-/, `/${width}px-`);
+  const w = STEPS.find((s) => s >= width) ?? 1920;
+  return src.replace(/\/(\d+)px-/, `/${w}px-`);
 }
 
 export async function wikiSummary(title: string, width = 1280): Promise<WikiSummary> {
@@ -33,12 +38,13 @@ export async function wikiSummary(title: string, width = 1280): Promise<WikiSumm
     { ttlMs: 24 * 3600_000 },
   );
   const orig = r.originalimage;
-  const image = orig && orig.width <= width ? orig.source : sized(r.thumbnail?.source, width) ?? orig?.source;
+  const step = STEPS.find((s) => s >= width) ?? 1920;
+  const image = orig && orig.width <= step ? orig.source : sized(r.thumbnail?.source, width) ?? orig?.source;
   return {
     title: r.title,
     extract: r.extract ?? '',
     image,
-    thumb: sized(r.thumbnail?.source, 480) ?? r.thumbnail?.source,
+    thumb: r.thumbnail?.source,
     url: r.content_urls?.desktop?.page ?? `https://en.wikipedia.org/wiki/${encodeURIComponent(title)}`,
   };
 }

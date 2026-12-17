@@ -29,6 +29,11 @@ export function WikiImage({
           alt={alt}
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
+          onError={(e) => {
+            // Fall back to the thumbnail Wikipedia picked if a resized one is refused.
+            const img = e.currentTarget;
+            if (s.data.thumb && img.src !== s.data.thumb) img.src = s.data.thumb;
+          }}
           className={`h-full w-full object-cover ${imgClassName}`}
         />
       )}
